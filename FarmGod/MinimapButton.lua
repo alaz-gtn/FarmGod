@@ -8,7 +8,7 @@ local button = CreateFrame("Button", "FarmGodMinimapButton", Minimap)
 button:SetSize(31, 31)
 button:SetFrameStrata("MEDIUM")
 button:SetFrameLevel(8)
-button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+button:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
 button:RegisterForDrag("LeftButton")
 button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 local background = button:CreateTexture(nil, "BACKGROUND")
@@ -45,7 +45,9 @@ button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) en
 
 -- Left: the session window; shift-left: start or pause; right: the options
 button:SetScript("OnClick", function(_, mouse)
-	if mouse == "RightButton" then
+	if mouse == "MiddleButton" then
+		ns.ToggleHud()
+	elseif mouse == "RightButton" then
 		if ns.ToggleOptions then ns.ToggleOptions() end
 	elseif IsShiftKeyDown() then
 		ns.ToggleSession()
@@ -80,6 +82,7 @@ button:SetScript("OnEnter", function(self)
 	end
 	GameTooltip:AddLine(L.TIP_LEFT, 0.95, 0.76, 0.31)
 	GameTooltip:AddLine(L.TIP_SHIFT, 0.95, 0.76, 0.31)
+	GameTooltip:AddLine(L.TIP_MIDDLE, 0.95, 0.76, 0.31)
 	GameTooltip:AddLine(L.TIP_RIGHT, 0.95, 0.76, 0.31)
 	GameTooltip:AddLine(L.TIP_DRAG, 0.6, 0.6, 0.6)
 	GameTooltip:Show()

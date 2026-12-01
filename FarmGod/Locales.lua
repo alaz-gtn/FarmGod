@@ -260,6 +260,38 @@ local L = {
 		[7] = "Mining", [8] = "Tailoring", [9] = "Engineering", [10] = "Enchanting", [13] = "Poisons",
 	},
 
+	-- Gathering
+	TAB_GATHER = "Gathering",
+	SEC_SWAP = "Herbs and minerals together",
+	OPT_SWAP = "Alternate Find Herbs and Find Minerals",
+	OPT_SWAP_EVERY = "Every how many seconds",
+	OPT_SWAP_MOVING = "Only while moving",
+	OPT_SWAP_MOUNTED = "Only while mounted",
+	SWAP_STATE = "%s: %s  ·  %s: %s",
+	SWAP_TOGETHER = "Forever keeps both on: nothing to alternate.",
+	SWAP_NEED = "It takes both trackings: Herbalism and Mining.",
+	SWAP_HINT = "Every few seconds the one that's off goes on. If Forever lets both stay on, both stay and it stops alternating. Each change costs a global cooldown, so it waits while you're in a fight, casting, looting, dead, on a flight or in a dungeon.",
+	SWAP_ON = "alternating Find Herbs and Find Minerals.",
+	SWAP_OFF = "no longer alternating the trackings.",
+	ON = "on",
+	OFF = "off",
+	SEC_HUD = "Gathering HUD",
+	OPT_HUD = "The minimap big and see-through in the middle of the screen",
+	SHOW = "Show",
+	HIDE = "Hide",
+	OPT_HUD_SIZE = "Size (% of the screen's height)",
+	OPT_HUD_ALPHA = "Nodes' opacity (%)",
+	OPT_HUD_BACKGROUND = "The map under the nodes",
+	HUD_BG = { hidden = "Hidden", faint = "Faint", map = "Whole" },
+	OPT_HUD_BUTTONS = "Hide the minimap's buttons while it's on",
+	OPT_HUD_COMPASS = "N, E, S, W around it",
+	OPT_HUD_COMBAT = "Close it when a fight starts",
+	HUD_HINT = "The nodes the minimap tracks, and GatherMate2's, lie around you where they are. Open and close it with a key (Options, Key Bindings, AddOns, FarmGod), /farmgod hud or a middle click on the minimap button. If the nodes don't show with the map hidden, choose Faint.",
+	COMPASS = { N = "N", E = "E", S = "S", W = "W" },
+	BIND_HUD = "Gathering HUD",
+	BIND_SWAP = "Alternate herbs and minerals",
+	TIP_MIDDLE = "Middle click: the gathering HUD",
+
 	TIP_KILLS = "Kills",
 	TIP_LOOTED = "Looted",
 	TIP_PER_KILL = "Worth a kill",
@@ -281,6 +313,8 @@ local L = {
 		"  /farmgod note Farmer  - a note on your target (remove takes it off; alone it lists them)",
 		"  /farmgod layer  - you changed layer: forget who you saw",
 		"  /farmgod day  - your playing day: gold made, where from, loot, kills",
+		"  /farmgod hud  - the gathering HUD (or a key, or middle click the minimap button)",
+		"  /farmgod swap  - alternate Find Herbs and Find Minerals, or stop",
 		"  /farmgod history  - the last sessions",
 		"  /farmgod prices  - read the prices again",
 		"  /farmgod show  - show or hide the window",
@@ -527,6 +561,36 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		[7] = "Minería", [8] = "Sastrería", [9] = "Ingeniería", [10] = "Encantamiento", [13] = "Venenos",
 	}
 
+	L.TAB_GATHER = "Recolección"
+	L.SEC_SWAP = "Hierbas y minerales a la vez"
+	L.OPT_SWAP = "Alternar Buscar hierbas y Buscar minerales"
+	L.OPT_SWAP_EVERY = "Cada cuántos segundos"
+	L.OPT_SWAP_MOVING = "Solo en movimiento"
+	L.OPT_SWAP_MOUNTED = "Solo montado"
+	L.SWAP_TOGETHER = "Forever deja los dos encendidos: no hace falta alternar."
+	L.SWAP_NEED = "Hacen falta los dos rastreos: Herboristería y Minería."
+	L.SWAP_HINT = "Cada pocos segundos se enciende el que está apagado. Si Forever deja los dos encendidos a la vez, se quedan los dos y deja de alternar. Cada cambio gasta un tiempo de reutilización global, así que espera mientras estás en combate, lanzando algo, despojando, muerto, en vuelo o en una mazmorra."
+	L.SWAP_ON = "alternando Buscar hierbas y Buscar minerales."
+	L.SWAP_OFF = "ya no se alternan los rastreos."
+	L.ON = "encendido"
+	L.OFF = "apagado"
+	L.SEC_HUD = "HUD de recolección"
+	L.OPT_HUD = "El minimapa en grande y transparente en el centro de la pantalla"
+	L.SHOW = "Mostrar"
+	L.HIDE = "Ocultar"
+	L.OPT_HUD_SIZE = "Tamaño (% del alto de la pantalla)"
+	L.OPT_HUD_ALPHA = "Opacidad de los nodos (%)"
+	L.OPT_HUD_BACKGROUND = "El mapa bajo los nodos"
+	L.HUD_BG = { hidden = "Oculto", faint = "Tenue", map = "Entero" }
+	L.OPT_HUD_BUTTONS = "Ocultar los botones del minimapa mientras está"
+	L.OPT_HUD_COMPASS = "N, E, S, O alrededor"
+	L.OPT_HUD_COMBAT = "Cerrarlo al entrar en combate"
+	L.HUD_HINT = "Los nodos que rastrea el minimapa, y los de GatherMate2, quedan a tu alrededor donde están. Se abre y se cierra con una tecla (Opciones, Atajos de teclado, Accesorios, FarmGod), con /farmgod hud o con el clic central en el botón del minimapa. Si con el mapa oculto no salen los nodos, elige Tenue."
+	L.COMPASS = { N = "N", E = "E", S = "S", W = "O" }
+	L.BIND_HUD = "HUD de recolección"
+	L.BIND_SWAP = "Alternar hierbas y minerales"
+	L.TIP_MIDDLE = "Clic central: el HUD de recolección"
+
 	L.TIP_KILLS = "Bichos matados"
 	L.TIP_LOOTED = "Despojados"
 	L.TIP_PER_KILL = "Por bicho"
@@ -548,6 +612,8 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /farmgod nota Farmer  - una nota a tu objetivo (quitar la quita; solo, las lista)",
 		"  /farmgod capa  - has cambiado de capa: olvidar a los que viste",
 		"  /farmgod jornada  - tu jornada: oro ganado, de dónde, botín, bichos",
+		"  /farmgod hud  - el HUD de recolección (o una tecla, o clic central en el botón del minimapa)",
+		"  /farmgod alternar  - alternar Buscar hierbas y Buscar minerales, o dejar de hacerlo",
 		"  /farmgod historial  - las últimas sesiones",
 		"  /farmgod precios  - volver a leer los precios",
 		"  /farmgod mostrar  - mostrar u ocultar la ventana",

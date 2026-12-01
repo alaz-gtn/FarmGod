@@ -15,6 +15,7 @@
 - 👀 **Mark players who are also farming**: you're told when they show up, so you know when to change layer
 - 📜 **Track the materials you need**, like a quest's objectives ("40 Thorium Ore")
 - 🔨 **Crafting cost in any item's tooltip**, against its auction price, even for professions you don't have
+- 🌿 **Herbs and minerals at once**: Find Herbs and Find Minerals by turns, and a **gathering HUD** with the minimap big and see-through
 - 🕒 **Gold per hour**, and a summary of your whole playing day
 
 ### De un vistazo
@@ -26,6 +27,7 @@
 - 👀 **Marca a los jugadores que también están farmeando**: te avisa cuando aparecen, para saber cuándo cambiar de capa (layer)
 - 📜 **Sigue los materiales que necesitas**, como si fueran los objetivos de una misión ("40 menas de torio")
 - 🔨 **Coste de fabricación en el tooltip de cualquier objeto**, frente a su precio en subasta, aunque no tengas la profesión
+- 🌿 **Hierbas y minerales a la vez**: Buscar hierbas y Buscar minerales por turnos, y un **HUD de recolección** con el minimapa en grande y transparente
 - 🕒 **Oro por hora**, y un resumen de toda tu jornada de juego
 
 Everything is set up from the **minimap button** or `/farmgod`. English and Spanish.
@@ -76,6 +78,11 @@ Past days are kept, so you know what that six-hour evening of dungeons, farming 
 - The profession and skill it takes (Leatherworking 300…), and the cost per unit when the recipe makes several.
 - Hold **Shift** for each material: how many × its price. Each material goes at the cheaper of the auction house and a vendor that sells it (thread, vials, flux…). A material with no price shows "no price" instead of a wrong total.
 - It works for professions none of your characters has, and with no recipe addon. The recipes come with FarmGod, from AtlasLoot Forever's data, including the ones Forever added. When an item has several recipes, it takes the cheapest.
+
+### Gathering
+
+- **Herbs and minerals together**: Find Herbs and Find Minerals by turns, every few seconds. Each change costs a global cooldown, so only out of combat, not while casting or looting, in the open world and, if you want, only while moving or mounted. If Forever lets both stay on, both stay on.
+- **Gathering HUD**: the minimap big and see-through in the middle of the screen. The nodes it tracks, and GatherMate2's, lie around you where they are, with N, E, S and W around it. Choose its size, the nodes' opacity and how much of the map shows under them. Open it with a key, `/farmgod hud` or a middle click on the minimap button.
 
 ### Player notes: who's farming your layer
 
@@ -136,6 +143,11 @@ Las jornadas anteriores se guardan, así sabes cuánto te dejó de verdad esa ta
 - La profesión y el nivel que hacen falta (Peletería 300…), y el coste por unidad cuando la receta crea varios.
 - Con **Mayús**, cada material: cantidad × precio. Cada material va a lo más barato entre la casa de subastas y un vendedor que lo venda (hilo, viales, fundente…). Si a un material le falta el precio, sale "sin precio" en vez de un total falso.
 - Funciona con profesiones que no tiene ninguno de tus personajes y sin ningún addon de recetas. Las recetas van dentro de FarmGod, con los datos de AtlasLoot Forever, también las que ha añadido Forever. Si un objeto tiene varias recetas, se queda con la más barata.
+
+### Recolección
+
+- **Hierbas y minerales a la vez**: Buscar hierbas y Buscar minerales por turnos, cada pocos segundos. Cada cambio gasta un tiempo de reutilización global, así que solo fuera de combate, sin estar lanzando ni despojando, en el mundo abierto y, si quieres, solo en movimiento o montado. Si Forever deja los dos encendidos, se quedan los dos.
+- **HUD de recolección**: el minimapa en grande y transparente en el centro de la pantalla. Los nodos que rastrea, y los de GatherMate2, quedan a tu alrededor donde están, con N, E, S y O alrededor. Eliges su tamaño, la opacidad de los nodos y cuánto se ve del mapa debajo. Se abre con una tecla, con `/farmgod hud` o con el clic central en el botón del minimapa.
 
 ### Notas a jugadores: quién farmea tu capa
 

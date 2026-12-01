@@ -1,3 +1,9 @@
+# 1.2.0
+
+- **Gathering tab** in the options.
+- **Herbs and minerals together**: FarmGod alternates Find Herbs and Find Minerals every few seconds (3 by default). Each change costs a global cooldown, so it only does it out of combat, when you're not casting or looting, in the open world and, if you want, only while moving or mounted. If Forever lets both stay on, it leaves both on and stops alternating. Off by default; `/farmgod swap` or a key turns it on.
+- **Gathering HUD**: the minimap big and see-through in the middle of the screen, so the nodes it tracks, and GatherMate2's, lie around you where they are. It shows N, E, S and W around it and hides the minimap's buttons while it's on. You choose its size, the nodes' opacity and how much of the map shows under them (hidden, faint or whole). Open it with a key (Key Bindings, AddOns, FarmGod), `/farmgod hud` or a middle click on the minimap button. Closing it puts the minimap back as it was.
+
 # 1.1.0
 
 - **Crafting cost in item tooltips**: for any item a profession makes, even if none of your characters has that profession. You get what its materials cost with your Auctionator or TSM prices (each at the cheaper of the auction house and a vendor that sells it), and how much cheaper or dearer that is than buying it at the auction house, in green or red. You also see the profession and skill it takes, and the cost per unit when the recipe makes several. Hold Shift to see each material. A material without a price shows "no price" instead of a wrong total. The recipes come with FarmGod, from AtlasLoot Forever's data, including the recipes Forever added. No recipe addon needed. You can turn it off in the Prices tab.

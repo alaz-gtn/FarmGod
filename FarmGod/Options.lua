@@ -1149,6 +1149,36 @@ local function Build()
 		function(v) tracker.rows = v Tracker() end)
 	Done(page, y)
 
+	-- Gathering: herbs and minerals by turns, and the HUD
+	local gather, hudDb = db.gather, db.hud
+	local function Hud() ns.UpdateHud() end
+	page, y = NewPage("gather", L.TAB_GATHER, C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(2580)
+		or "Interface\\Icons\\Spell_Nature_Earthquake")
+	y = Section(page, y, L.SEC_SWAP)
+	y = Check(page, y, L.OPT_SWAP, function() return gather.swap end, function(v) gather.swap = v end)
+	y = Slider(page, y, L.OPT_SWAP_EVERY, 2, 10, 1, function() return gather.interval end, function(v) gather.interval = v end)
+	y = Check(page, y, L.OPT_SWAP_MOVING, function() return gather.moving end, function(v) gather.moving = v end)
+	y = Check(page, y, L.OPT_SWAP_MOUNTED, function() return gather.mounted end, function(v) gather.mounted = v end)
+	y = Status(page, y, function()
+		local herb, ore = ns.GatherTracks()
+		if not (herb and ore) then return L.SWAP_NEED end
+		local state = format(L.SWAP_STATE, herb.name, herb.active and L.ON or L.OFF, ore.name, ore.active and L.ON or L.OFF)
+		return ns.trackSwap.together and state .. "\n" .. L.SWAP_TOGETHER or state
+	end)
+	y = Hint(page, y, L.SWAP_HINT)
+	y = Section(page, y, L.SEC_HUD)
+	y = Action(page, y, L.OPT_HUD, function() return ns.HudShown() and L.HIDE or L.SHOW end, function() ns.ToggleHud() end)
+	y = Slider(page, y, L.OPT_HUD_SIZE, 40, 100, 5, function() return hudDb.size end, function(v) hudDb.size = v Hud() end)
+	y = Slider(page, y, L.OPT_HUD_ALPHA, 20, 100, 5, function() return hudDb.alpha end, function(v) hudDb.alpha = v Hud() end)
+	y = Choice(page, y, L.OPT_HUD_BACKGROUND, {
+		{ "hidden", L.HUD_BG.hidden }, { "faint", L.HUD_BG.faint }, { "map", L.HUD_BG.map },
+	}, function() return hudDb.background end, function(v) hudDb.background = v Hud() end)
+	y = Check(page, y, L.OPT_HUD_BUTTONS, function() return hudDb.hideButtons end, function(v) hudDb.hideButtons = v end)
+	y = Check(page, y, L.OPT_HUD_COMPASS, function() return hudDb.compass end, function(v) hudDb.compass = v Hud() end)
+	y = Check(page, y, L.OPT_HUD_COMBAT, function() return hudDb.combatClose end, function(v) hudDb.combatClose = v end)
+	y = Hint(page, y, L.HUD_HINT)
+	Done(page, y)
+
 	-- Goals: so many of an item, as a quest's objectives
 	local goals = db.goals
 	page, y = NewPage("goals", L.TAB_GOALS, "Interface\\Icons\\INV_Misc_Note_01")

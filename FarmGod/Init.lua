@@ -51,6 +51,21 @@ local defaults = {
 	day = {
 		gapHours = 3, -- a playing day ends after this long logged out
 	},
+	-- Gathering: Find Herbs and Find Minerals by turns, and the HUD
+	gather = {
+		swap = false, -- alternate the two trackings
+		interval = 3, -- seconds between two changes (each one costs a global cooldown)
+		moving = true, -- only while moving: standing still you're gathering or fighting
+		mounted = false, -- only while mounted
+	},
+	hud = {
+		size = 80, -- % of the screen's height
+		alpha = 90, -- the nodes' opacity, %
+		background = "hidden", -- the map under the nodes: hidden | faint | map
+		hideButtons = true, -- the minimap's buttons, while it's on
+		compass = true, -- N, E, S, W around it
+		combatClose = false,
+	},
 	minimapButton = { hide = false, angle = 220 },
 	positions = {},
 }

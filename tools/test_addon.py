@@ -59,7 +59,7 @@ else
 end
 
 -- Spells by id: Forever has more than one id for each gathering cast
-SPELLS = { [2575] = "Mining", [1240951] = "Mining", [2366] = "Herbalism", [1240949] = "Herbalism",
+SPELLS = { [2383] = "Find Herbs", [2580] = "Find Minerals", [2575] = "Mining", [1240951] = "Mining", [2366] = "Herbalism", [1240949] = "Herbalism",
   [8613] = "Skinning", [7620] = "Fishing", [921] = "Pick Pocket", [133] = "Fireball" }
 
 -- Items: name, quality, vendor price, class, subclass, bind (1 = when picked up)
@@ -198,6 +198,26 @@ FACTION_BAR_COLORS = { [4] = { r = 0.9, g = 0.7, b = 0 }, [5] = { r = 0, g = 0.6
 MISSING = {}
 -- Your gold
 GetMoney = function() return G.money end
+G.tracks, G.exclusive = {}, true
+C_Minimap = {
+  GetNumTrackingTypes = function() return #G.tracks end,
+  GetTrackingInfo = function(i) local t = G.tracks[i] if t then return { name = t.name, active = t.active, spellID = t.spellID, type = "spell" } end end,
+  SetTracking = function(i, on)
+    local t = G.tracks[i]
+    t.active = on
+    SWAPS = (SWAPS or 0) + 1
+    if on and G.exclusive and t.gather then for j, o in ipairs(G.tracks) do if j ~= i and o.gather then o.active = false end end end
+  end,
+}
+UnitIsDeadOrGhost = function() return G.dead or false end
+UnitOnTaxi = function() return G.taxi or false end
+IsInInstance = function() return G.instance or false, G.instance and "party" or "none" end
+UnitCastingInfo = function() return G.casting end
+UnitChannelInfo = function() return nil end
+GetUnitSpeed = function() return G.speed or 0 end
+IsMounted = function() return G.mounted or false end
+GetCVar = function(name) return G.cvars and G.cvars[name] end
+GetPlayerFacing = function() return G.facing or 0 end
 TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) if kind == 2 then TIP_POST = fn elseif kind == 0 then ITEM_TIP_POST = fn end end }
 ACCEPT, CANCEL = "Accept", "Cancel"
 StaticPopupDialogs = {}
@@ -224,7 +244,7 @@ local function Texture() local t = { shown = true } TEXTS = TEXTS or {} table.in
 end end }) return t end
 NAMED = {}
 function CreateFrame(kind, name, parent, template)
-  local f = { scripts = {}, events = {}, kind = kind, parent = parent, template = template, shown = true, width = 100 }
+  local f = { scripts = {}, events = {}, kind = kind, parent = parent, template = template, shown = true, width = 100, frameName = name }
   setmetatable(f, { __index = function(_, k)
     if k:match("^Create") then return function() return CreateFrame("Frame") end end
     if k:match("^%u") then return function() end end
@@ -261,6 +281,20 @@ function CreateFrame(kind, name, parent, template)
   function f:SetFocus() self.focus = true end
   function f:ClearFocus() self.focus = false end
   function f:HasFocus() return self.focus or false end
+  function f:GetName() return self.frameName end
+  function f:SetParent(p) self.parent = p end
+  function f:GetNumPoints() return self.point and 1 or 0 end
+  function f:GetScale() return self.scale or 1 end
+  function f:SetAlpha(a) self.alpha = a end
+  function f:GetAlpha() return self.alpha or 1 end
+  function f:SetFrameStrata(s) self.strata = s end
+  function f:GetFrameStrata() return self.strata or "MEDIUM" end
+  function f:EnableMouse(v) self.mouse = v and true or false end
+  function f:IsMouseEnabled() return self.mouse or false end
+  function f:EnableMouseWheel(v) self.wheel = v and true or false end
+  function f:IsMouseWheelEnabled() return self.wheel or false end
+  function f:SetMaskTexture(t) self.mask = t end
+  function f:GetChildren() local t = {} for _, c in ipairs(FRAMES) do if c.parent == self then t[#t + 1] = c end end return unpack(t) end
   FRAMES = FRAMES or {} table.insert(FRAMES, f)
   if name then NAMED[name] = f end
   return f
@@ -275,7 +309,9 @@ function CreateFont(name)
   return f
 end
 UIParent = CreateFrame("Frame")
-Minimap = CreateFrame("Frame")
+UIParent.height = 1000
+MinimapCluster = CreateFrame("Frame", "MinimapCluster", UIParent)
+Minimap = CreateFrame("Frame", "Minimap", MinimapCluster)
 Minimap.width = 140
 GameFontNormal = { GetFont = function() return "font" end }
 UISpecialFrames = {}
@@ -828,7 +864,7 @@ check(len(labels) == 7 and all(G.Same(f.fontObject, labels[0].fontObject) for f 
       and labels[0].fontObject.font[1].endswith("FredokaOne-Regular.ttf") and labels[0].fontObject.font[2] == 15,
       "the seven tab names share one font object, round font at 15 (each loading the file itself left three undrawn in the game)")
 check(len(list(G.FONT_OBJECTS.keys())) <= 8, f"one font object per size, not one per text: {list(G.FONT_OBJECTS.keys())}")
-check(set(page.keys()) == {"session", "goals", "notes", "day", "prices", "families", "history"}, f"pages: {list(page.keys())}")
+check(set(page.keys()) == {"session", "gather", "goals", "notes", "day", "prices", "families", "history"}, f"pages: {list(page.keys())}")
 controls = {c.setting: c for c in page["session"].controls.values()}
 toggle = controls[L.OPT_TOGGLE]
 check(toggle.word.text == L.BTN_START, "the session page: start")
@@ -1505,6 +1541,140 @@ craft.scripts.OnClick(craft)
 check(not db.craft.enabled and tip(2841) == [], "turned off: no crafting cost")
 craft.checked = True
 craft.scripts.OnClick(craft)
+win.Hide(win)
+
+
+# ---------------------------------------------------------------- Gathering: Find Herbs and Find Minerals by turns
+S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = false, gather = true },
+  { name = "Track Beasts", spellID = 1494, active = false }, { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
+herbs, ore = S.tracks[1], S.tracks[3]
+S.speed = 7
+G.SWAPS = 0
+check(not db.gather.swap, "alternating the trackings is off to begin with")
+ns.TrackSwapTick()
+check(G.SWAPS == 0, "off: it changes nothing")
+out = slash(word("swap", "alternar"))
+check(db.gather.swap and out == [L.PREFIX + L.SWAP_ON], "/farmgod swap turns it on")
+S.now = S.now + 10
+ns.TrackSwapTick()
+check(herbs.active and not ore.active, "both off: Find Herbs first")
+S.now = S.now + 1
+ns.TrackSwapTick()
+check(G.SWAPS == 1, "a second later: nothing (each change costs a global cooldown)")
+S.now = S.now + 2
+ns.TrackSwapTick()
+check(ore.active and not herbs.active, "3 seconds on: Find Minerals, and Forever put herbs off")
+S.now = S.now + 3
+ns.TrackSwapTick()
+check(herbs.active and not ore.active and G.SWAPS == 3, "and back to herbs")
+
+
+def still(what, setup, undo):
+    setup()
+    S.now = S.now + 10
+    before = G.SWAPS
+    ns.TrackSwapTick()
+    check(G.SWAPS == before, f"{what}: no change")
+    undo()
+
+
+still("standing still", lambda: setattr(S, "speed", 0), lambda: setattr(S, "speed", 7))
+still("in a fight", lambda: setattr(S, "combat", True), lambda: setattr(S, "combat", False))
+still("casting (gathering a node)", lambda: setattr(S, "casting", "Mining"), lambda: setattr(S, "casting", None))
+still("in a dungeon", lambda: setattr(S, "instance", True), lambda: setattr(S, "instance", False))
+still("on a flight", lambda: setattr(S, "taxi", True), lambda: setattr(S, "taxi", False))
+still("dead", lambda: setattr(S, "dead", True), lambda: setattr(S, "dead", False))
+still("looting", lambda: G.Fire("LOOT_OPENED", False, False), lambda: G.Fire("LOOT_CLOSED"))
+if ns.SessionState() != "idle":
+    slash(word("stop", "terminar"))  # the loot window started a session
+db.gather.mounted = True
+still("on foot with 'only mounted'", lambda: None, lambda: setattr(S, "mounted", True))
+S.now = S.now + 10
+ns.TrackSwapTick()
+check(ore.active, "mounted: it goes on")
+db.gather.mounted, S.mounted = False, False
+db.gather.moving, S.speed = False, 0
+S.now = S.now + 10
+ns.TrackSwapTick()
+check(herbs.active, "'only moving' off: standing still too")
+db.gather.moving, S.speed = True, 7
+# Forever might let both stay on
+S.exclusive = False
+S.now = S.now + 10
+ns.TrackSwapTick()
+check(herbs.active and ore.active, "if Forever lets both stay on: both on")
+S.now = S.now + 10
+before = G.SWAPS
+ns.TrackSwapTick()
+check(G.SWAPS == before and ns.trackSwap.together, "and it stops alternating")
+S.exclusive = True
+S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = false, gather = true } }""")
+S.now = S.now + 10
+before = G.SWAPS
+ns.TrackSwapTick()
+check(G.SWAPS == before, "herbalism alone: nothing to alternate")
+S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = true, gather = true },
+  { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
+ns.trackSwap.together = None
+out = slash(word("swap", "alternar"))
+check(not db.gather.swap and out == [L.PREFIX + L.SWAP_OFF], "and /farmgod swap again turns it off")
+
+# ---------------------------------------------------------------- The gathering HUD
+hudf = G.NAMED["FarmGodHud"]
+mm, cluster = G.Minimap, G.MinimapCluster
+mm.SetPoint(mm, "TOPRIGHT", cluster, "TOPRIGHT", -10, -20)
+mm.width, mm.height, mm.scale, mm.alpha, mm.strata, mm.mouse, mm.wheel = 140, 140, 1.1, 1, "LOW", True, True
+libicon = G.CreateFrame("Button", "LibDBIcon10_SomeAddon", mm)
+pin = G.CreateFrame("Button", "GatherMatePin1", mm)
+check(G.BINDING_NAME_FARMGOD_HUD == L.BIND_HUD and G.BINDING_NAME_FARMGOD_SWAP == L.BIND_SWAP and G.FarmGod_ToggleHud is not None,
+      "its key bindings, named in the game's Key Bindings window")
+slash("hud")
+check(hudf.shown and G.Same(mm.parent, hudf) and mm.point[1] == "CENTER" and mm.width == 800 and mm.height == 800,
+      f"/farmgod hud: the minimap in the middle, 80% of the screen's height: {mm.width}")
+check(mm.mask.endswith("hud_hidden") and abs(mm.alpha - 0.9) < 1e-9 and mm.scale == 1 and mm.strata == "BACKGROUND"
+      and not mm.mouse and not mm.wheel, "the map under the nodes hidden, the nodes at 90%, no mouse on it")
+check(not libicon.shown and pin.shown and not cluster.shown, "the addons' minimap buttons and the corner hidden; GatherMate2's nodes not")
+compass = [t for t in G.TEXTS.values() if t.text in (L.COMPASS.N, L.COMPASS.E, L.COMPASS.S, L.COMPASS.W) and t.shown]
+check(len(compass) == 4, "N, E, S, W around it")
+ns.ShowOptionsPage("gather") if ns.OptionsWindow()[0] is not None else None
+win, pages = ns.OptionsWindow()
+page = {pp.key: pp for pp in pages.values()}
+ns.ShowOptionsPage("gather")
+gcontrols = {c.setting: c for c in page["gather"].controls.values()}
+size = gcontrols[L.OPT_HUD_SIZE]
+size.scripts.OnValueChanged(size, 60)
+check(mm.width == 600, "a smaller size, there and then")
+bg = gcontrols[L.OPT_HUD_BACKGROUND]
+bg.scripts.OnClick(bg)
+check(db.hud.background == "faint" and mm.mask.endswith("hud_faint"), "the map faint")
+bg.scripts.OnClick(bg)
+check(mm.mask.endswith("hud_round"), "or whole")
+toggle = gcontrols[L.OPT_HUD]
+check(toggle.word.text == L.HIDE, "the options say it's open")
+toggle.scripts.OnClick(toggle)
+check(not hudf.shown and G.Same(mm.parent, cluster) and mm.point[1] == "TOPRIGHT" and G.Same(mm.point[2], cluster)
+      and mm.point[3] == "TOPRIGHT" and mm.point[4] == -10 and mm.point[5] == -20,
+      "closed: the minimap back in its corner")
+check(mm.width == 140 and mm.scale == 1.1 and mm.alpha == 1 and mm.strata == "LOW" and mm.mouse and mm.wheel
+      and mm.mask == "Interface\\Masks\\CircleMaskScalable", "as it was: size, scale, alpha, layer, mouse and its round mask")
+check(libicon.shown and cluster.shown and toggle.word.text == L.SHOW, "its buttons and corner back")
+status = gcontrols["status"]
+status.Refresh()
+check("Find Herbs" in status.text.text and L.ON in status.text.text, f"the trackings as they are: {status.text.text}")
+db.hud.background, db.hud.size = "hidden", 80
+db.hud.combatClose = True
+ns.ToggleHud(True)
+G.Fire("PLAYER_REGEN_DISABLED")
+check(not hudf.shown, "with 'close it in a fight': a fight closes it")
+db.hud.combatClose = False
+ns.ToggleHud(True)
+G.Fire("PLAYER_LOGOUT")
+check(not hudf.shown and G.Same(mm.parent, cluster), "logging out puts the minimap back before the game saves it")
+button = G.NAMED["FarmGodMinimapButton"]
+button.scripts.OnClick(button, "MiddleButton")
+check(hudf.shown, "a middle click on the minimap button opens it")
+G.FarmGod_ToggleHud()
+check(not hudf.shown, "and its key closes it")
 win.Hide(win)
 
 # ---------------------------------------------------------------- The minimap button

@@ -23,6 +23,15 @@ Addon de sesiones de farmeo para WoW Forever (en CurseForge: proyecto 1818570, a
   - Si un objeto tiene varias recetas, coge la más barata con todos los precios.
   - Las recetas están en `FarmGod/Recipes.lua`, que genera `tools/gen_recipes.py` con los datos de AtlasLoot Forever (AtlasLootClassic, GPL): solo su tabla Classic, que incluye las recetas propias de Forever. Son 2.010 objetos. Se comprobaron tres recetas contra Wowhead Forever: Fundir bronce, Agua de fuego destilada y Cuero basto (6 de cuero grueso). En el juego no hace falta AtlasLoot ni ningún addon de recetas.
   - Se apaga en la pestaña Precios.
+- **Recolección** (pestaña propia, desde la 1.2.0):
+  - **Alternar rastreos** (`TrackSwap.lua`): enciende cada pocos segundos el que esté apagado de Buscar hierbas y Buscar minerales, con `C_Minimap.SetTracking`, que en Forever funciona sin clic.
+    - Cada cambio gasta un tiempo de reutilización global, así que solo actúa fuera de combate, sin lanzar ni despojar, vivo, sin vuelo, en el mundo abierto y, por opción, solo en movimiento (por defecto) o montado.
+    - Si Forever deja los dos encendidos a la vez, se quedan y deja de alternar.
+    - Viene apagado; se enciende con `/farmgod alternar` o con una tecla.
+  - **HUD** (`Hud.lua`): saca el minimapa de su esquina, lo pone en grande en el centro (un % del alto de la pantalla) y le pone una máscara propia (`media/hud_*.tga`, de `tools/make_hud.py`) para ocultar o atenuar el mapa bajo los nodos.
+    - Oculta los botones del minimapa y la esquina mientras está abierto. Los puntos de GatherMate2 se recolocan solos con el tamaño del minimapa.
+    - Al cerrarlo, todo vuelve como estaba: padre, anclajes, tamaño, escala, alfa, capa, ratón y máscara (la redonda del juego si no se puede leer la que tenía).
+    - Se abre con una tecla (`Bindings.xml`), con `/farmgod hud` o con el clic central en el botón del minimapa.
 - **Aviso de botín gordo**: en el chat, lo que valga 5 de oro o más (se cambia en las opciones).
 - **Jornada**: el resumen de todo lo que juegas, haya sesión o no. Cuenta desde que te conectas hasta que pasas más de 3 horas desconectado (se cambia, y se puede empezar otra a mano). Incluye:
   - el oro ganado de verdad (el que tienes ahora menos el que tenías al empezar) y por hora jugada;

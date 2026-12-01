@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="FARMGOD_HUD" header="FARMGOD" category="ADDONS">
+		FarmGod_ToggleHud()
+	</Binding>
+	<Binding name="FARMGOD_SWAP" category="ADDONS">
+		FarmGod_ToggleTrackSwap()
+	</Binding>
+</Bindings>
