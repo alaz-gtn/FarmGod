@@ -86,21 +86,22 @@ glow:SetScript("OnUpdate", function(_, elapsed)
 	clock = clock + (elapsed or 0)
 	local db = ns.db.glow
 	local size = SIZE * db.size / 100
+	local alpha = (db.alpha or 30) / 100 -- it adds light to the scene: a little is plenty
 	local pulse = 0.5 + 0.5 * math.sin(clock * 4) -- 0..1, about twice a second
 	if db.style == "ring" then
 		local grow = (clock % 1.4) / 1.4 -- a ring every 1.4 s, growing and fading
 		ring:SetSize(size * (0.5 + grow), size * (0.5 + grow))
-		ring:SetAlpha(1 - grow)
+		ring:SetAlpha(alpha * (1 - grow))
 		halo:SetSize(size * 0.8, size * 0.8)
-		halo:SetAlpha(0.35)
+		halo:SetAlpha(alpha * 0.35)
 	elseif db.style == "beam" then
 		beam:SetSize(size * 0.6, size * 3)
-		beam:SetAlpha(0.6 + 0.4 * pulse)
+		beam:SetAlpha(alpha * (0.6 + 0.4 * pulse))
 		halo:SetSize(size, size)
-		halo:SetAlpha(0.5 + 0.3 * pulse)
+		halo:SetAlpha(alpha * (0.5 + 0.3 * pulse))
 	else
 		halo:SetSize(size * (1 + 0.1 * pulse), size * (1 + 0.1 * pulse))
-		halo:SetAlpha(0.55 + 0.45 * pulse)
+		halo:SetAlpha(alpha * (0.6 + 0.4 * pulse))
 	end
 end)
 
@@ -111,34 +112,59 @@ local function ShowStyle()
 	halo:Show()
 end
 
--- What the object is, from the cursor the game would show over it
+-- A call that can fail or answer with a secret: its answer, or nil
+local function Ask(f, ...)
+	if not f then return nil end
+	local ok, v = pcall(f, ...)
+	if not ok or ns.IsSecret(v) then return nil end
+	return v
+end
+
+-- What the object is, from the cursor the game would show over it. It comes as a file number, or
+-- as a name (a path, or an atlas): both are read
 local probe = UIParent:CreateTexture(nil, "BACKGROUND")
 probe:Hide()
 local byFile
+local function FileID(path)
+	local id = Ask(GetFileIDFromPath, path) or Ask(GetFileIDFromPath, path .. ".blp")
+	return type(id) == "number" and id or nil
+end
+-- The cursors' names in lower case, the longer first (QuestTurnIn before Quest)
+local CURSOR_WORDS, BY_WORD = {}, {}
+for cursor, kind in pairs(CURSORS) do
+	table.insert(CURSOR_WORDS, cursor:lower())
+	BY_WORD[cursor:lower()] = kind
+end
+table.sort(CURSOR_WORDS, function(a, b) return #a > #b end)
+local function FromName(text)
+	if type(text) ~= "string" or ns.IsSecret(text) then return end
+	local lower = text:lower()
+	for _, word in ipairs(CURSOR_WORDS) do
+		if lower:find(word, 1, true) then return BY_WORD[word], lower:find("unable", 1, true) ~= nil end
+	end
+end
 local function FromCursor(unit)
 	if not SetUnitCursorTexture then return end
 	probe:SetTexture(nil)
-	local ok, has = pcall(SetUnitCursorTexture, probe, unit)
-	if not ok or not has or ns.IsSecret(has) then return end
-	local file = probe:GetTexture()
-	local name
-	if type(file) == "number" and GetFileIDFromPath then
+	-- true: the low-priority cursors too, the ones objects in the world have
+	if not Ask(SetUnitCursorTexture, probe, unit, nil, true) then return end
+	local file = Ask(probe.GetTexture, probe)
+	if type(file) == "number" then
 		if not byFile then
 			byFile = {}
-			for cursor in pairs(CURSORS) do
-				for _, prefix in ipairs({ "", "Unable" }) do
-					local id = GetFileIDFromPath("Interface\\Cursor\\" .. prefix .. cursor)
-					if id then byFile[id] = prefix .. cursor end
-				end
+			for cursor, kind in pairs(CURSORS) do
+				local id = FileID("Interface\\Cursor\\" .. cursor)
+				if id then byFile[id] = { kind, false } end
+				id = FileID("Interface\\Cursor\\Unable" .. cursor)
+				if id then byFile[id] = { kind, true } end
 			end
 		end
-		name = byFile[file]
-	elseif type(file) == "string" and not ns.IsSecret(file) then
-		name = file:match("[Cc][Uu][Rr][Ss][Oo][Rr][\\/](%w+)")
+		local known = byFile[file]
+		if known then return known[1], known[2] end
 	end
-	if not name then return end
-	local base = name:match("^Unable(.+)")
-	return CURSORS[base or name], base ~= nil
+	local kind, unable = FromName(file)
+	if kind then return kind, unable end
+	return FromName(probe.GetAtlas and Ask(probe.GetAtlas, probe))
 end
 
 local function IsChest(name)
@@ -163,9 +189,34 @@ function ns.GlowClassify(unit)
 	return "other"
 end
 
-local function Hide()
+local function Hide(seen)
 	glow:Hide()
 	ns.glowNow = nil
+	ns.glowSeen = seen -- something there, without a nameplate to put the light on
+end
+
+-- The nameplates on screen, by unit (nameplate1…): the interact target's can be among them
+local plateUnits = {}
+local function PlateOf(unit)
+	return C_NamePlate and Ask(C_NamePlate.GetNamePlateForUnit, unit)
+end
+
+-- The interact target: whether there's one, and the unit and nameplate to put the light on.
+-- An object in the world doesn't "exist" for UnitExists: UnitIsGameObject is what says it's there
+local function Target()
+	local object = Ask(UnitIsGameObject, UNIT)
+	if object == false then return false end -- nothing, or a creature or a body
+	if object ~= true and Ask(UnitExists, UNIT) ~= true then return false end
+	local plate = PlateOf(UNIT)
+	if plate then return true, UNIT, plate end
+	-- Some clients give its nameplate only under the nameplate's own unit
+	for unit in pairs(plateUnits) do
+		if Ask(UnitIsUnit, unit, UNIT) == true or Ask(UnitIsGameObject, unit) == true then
+			plate = PlateOf(unit)
+			if plate then return true, unit, plate end
+		end
+	end
+	return true
 end
 
 -- Light up the interact target, or not
@@ -174,15 +225,14 @@ function ns.GlowEvaluate()
 	if not (db.enabled and applied) then return Hide() end
 	-- The game can put objects' icons back off after a loading screen, and with them their nameplates
 	if not InCombatLockdown() and GetValue("SoftTargetIconGameObject") == "0" then SetValue("SoftTargetIconGameObject", 1) end
-	local ok, exists = pcall(UnitExists, UNIT)
-	if not ok or ns.IsSecret(exists) or not exists then return Hide() end
-	if UnitIsGameObject then
-		local fine, object = pcall(UnitIsGameObject, UNIT)
-		if fine and not ns.IsSecret(object) and object == false then return Hide() end -- a creature or a body
+	local there, unit, plate = Target()
+	if not there then return Hide() end
+	if not plate then
+		local name = Ask(UnitName, UNIT)
+		return Hide({ name = type(name) == "string" and name or nil })
 	end
-	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(UNIT)
-	if not plate then return Hide() end
-	local kind, unable = ns.GlowClassify(UNIT)
+	local kind, unable = ns.GlowClassify(unit)
+	if kind == "other" and unit ~= UNIT then kind, unable = ns.GlowClassify(UNIT) end
 	if not db[kind] or (unable and not db.unable) then return Hide() end
 	local r, g, b = unpack(COLORS[unable and "unable" or kind])
 	for _, t in ipairs({ halo, ring, beam }) do t:SetVertexColor(r, g, b) end
@@ -190,9 +240,10 @@ function ns.GlowEvaluate()
 	if not pcall(glow.SetPoint, glow, "CENTER", plate, "CENTER", 0, db.height) then return Hide() end
 	ShowStyle()
 	glow:Show()
-	local name = UnitName(UNIT)
-	ns.glowNow = { name = type(name) == "string" and not ns.IsSecret(name) and name or nil, kind = kind, unable = unable }
-	local guid = UnitGUID(UNIT)
+	local name = Ask(UnitName, unit) or Ask(UnitName, UNIT)
+	ns.glowNow = { name = type(name) == "string" and name or nil, kind = kind, unable = unable }
+	ns.glowSeen = nil
+	local guid = Ask(UnitGUID, unit) or Ask(UnitGUID, UNIT)
 	if type(guid) == "string" and not ns.IsSecret(guid) and guid ~= lastGUID then
 		lastGUID = guid
 		if db.sound and NODES[kind] and not unable then PlaySound(SOUNDKIT.MAP_PING or 3175) end
@@ -259,6 +310,7 @@ function ns.GlowStatus()
 		local what = now.unable and format(L.GLOW_UNABLE, L.GLOW_KIND[now.kind]) or L.GLOW_KIND[now.kind]
 		return format(L.GLOW_NOW, now.name or "?", what)
 	end
+	if ns.glowSeen then return format(L.GLOW_NO_PLATE, ns.glowSeen.name or "?") end
 	return L.GLOW_WAITING
 end
 
@@ -275,8 +327,11 @@ end)
 local events = CreateFrame("Frame")
 ns.Listen(events, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
 	"PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, unit)
 	local db = ns.db.glow
+	if (event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED") and type(unit) == "string" and not ns.IsSecret(unit) then
+		plateUnits[unit] = event == "NAME_PLATE_UNIT_ADDED" or nil
+	end
 	if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
 		-- Again after each loading screen: the game can put an object's icon back off
 		if db.enabled then Apply() elseif ns.db.glowSaved then Restore() end -- (a crash left ours on)

@@ -302,17 +302,19 @@ local L = {
 	OPT_GLOW_ARC = "Where",
 	GLOW_ARC = { [0] = "Right ahead", [1] = "Ahead", [2] = "All around" },
 	OPT_GLOW_SIZE = "Size (%)",
+	OPT_GLOW_ALPHA = "Opacity (%)",
 	OPT_GLOW_HEIGHT = "Higher or lower",
 	GLOW_KIND = { ore = "ore vein", herb = "herb", chest = "chest", quest = "quest object", other = "object" },
 	GLOW_UNABLE = "%s, not yet",
 	GLOW_NOW = "Lit now: %s (%s)",
 	GLOW_WAITING = "On: the next thing near you will light up.",
+	GLOW_NO_PLATE = "%s is near, but the game gives it no nameplate to put the light on.",
 	GLOW_STATE_OFF = "Off.",
 	GLOW_COMBAT = "It will change the game's settings when the fight ends.",
 	GLOW_LUEUR = "Lueur is on and already lights things up, so FarmGod leaves it to Lueur.",
 	GLOW_ON = "what you near lights up.",
 	GLOW_OFF = "nothing lights up any more; the game has its settings back.",
-	GLOW_HINT = "It uses the game's interact target (soft targeting): what lights up is the one thing the interact key would use, the nearest one, up to 15 m (Forever drops it further away). For that it changes a few of the game's settings, and gives yours back when you turn it off or log out. If Lueur is on, FarmGod leaves this to it.",
+	GLOW_HINT = "It uses the game's interact target (soft targeting): what lights up is the one thing the interact key would use, the nearest one, up to 15 m (Forever drops it further away). For that it changes a few of the game's settings, and gives yours back when you turn it off or log out. If Lueur is on, FarmGod leaves this to it. A solid green square means the game hasn't found the light's picture: close the game and open it again.",
 
 	TIP_KILLS = "Kills",
 	TIP_LOOTED = "Looted",
@@ -624,17 +626,19 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_GLOW_ARC = "Dónde"
 	L.GLOW_ARC = { [0] = "Justo enfrente", [1] = "Delante", [2] = "Alrededor" }
 	L.OPT_GLOW_SIZE = "Tamaño (%)"
+	L.OPT_GLOW_ALPHA = "Opacidad (%)"
 	L.OPT_GLOW_HEIGHT = "Más arriba o más abajo"
 	L.GLOW_KIND = { ore = "filón", herb = "hierba", chest = "cofre", quest = "objeto de misión", other = "objeto" }
 	L.GLOW_UNABLE = "%s, aún no"
 	L.GLOW_NOW = "Ahora brilla: %s (%s)"
 	L.GLOW_WAITING = "Encendido: brillará lo próximo que tengas cerca."
+	L.GLOW_NO_PLATE = "Tienes cerca %s, pero el juego no le da placa de nombre donde poner la luz."
 	L.GLOW_STATE_OFF = "Apagado."
 	L.GLOW_COMBAT = "Cambiará los ajustes del juego al acabar el combate."
 	L.GLOW_LUEUR = "Lueur está activo y ya ilumina las cosas, así que FarmGod se lo deja a él."
 	L.GLOW_ON = "lo que tienes cerca brilla."
 	L.GLOW_OFF = "ya no brilla nada; el juego tiene otra vez sus ajustes."
-	L.GLOW_HINT = "Usa el objetivo de interacción del juego (el soft targeting): brilla lo único que usaría la tecla de interactuar, lo más cercano, hasta 15 m (más lejos, Forever lo suelta). Para eso cambia algunos ajustes del juego, y te devuelve los tuyos al apagarlo o al salir. Si tienes Lueur activo, FarmGod se lo deja a él."
+	L.GLOW_HINT = "Usa el objetivo de interacción del juego (el soft targeting): brilla lo único que usaría la tecla de interactuar, lo más cercano, hasta 15 m (más lejos, Forever lo suelta). Para eso cambia algunos ajustes del juego, y te devuelve los tuyos al apagarlo o al salir. Si tienes Lueur activo, FarmGod se lo deja a él. Si ves un cuadrado verde liso, el juego no ha encontrado la imagen de la luz: cierra el juego y vuelve a abrirlo."
 
 	L.TIP_KILLS = "Bichos matados"
 	L.TIP_LOOTED = "Despojados"

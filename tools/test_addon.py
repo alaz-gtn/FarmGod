@@ -178,7 +178,10 @@ RAID_CLASS_COLORS = { WARRIOR = { colorStr = "ffc69b6d" }, ROGUE = { colorStr = 
 Constants = { CharacterNameSeparatorConsts = { CHARACTERNAME_SURNAME_SEPARATOR = " " } }
 G.plates = {}
 C_NamePlate = { GetNamePlates = function() return G.plates end,
-  GetNamePlateForUnit = function(unit) if unit == "softinteract" and G.soft then return G.softPlate end end }
+  GetNamePlateForUnit = function(unit)
+    if unit == "softinteract" then return G.soft and G.softPlate or nil end
+    return G.unitPlates and G.unitPlates[unit]
+  end }
 MENUS = {}
 Menu = { ModifyMenu = function(tag, fn) MENUS[tag] = fn end }
 function MenuRoot() local r = { buttons = {} } function r:CreateDivider() end
@@ -221,8 +224,11 @@ GetCVar = function(name) return G.cvars and G.cvars[name] end
 C_CVar = { GetCVar = GetCVar, SetCVar = function(name, v) G.cvars[name] = v CVAR_SETS = (CVAR_SETS or 0) + 1 end }
 C_AddOns = { IsAddOnLoaded = function(name) return G.addons and G.addons[name] or false end }
 -- The interact target: G.soft = { guid, object, cursor (a cursor's name), quest }, its nameplate G.softPlate
-UnitExists = function(unit) if unit == "softinteract" then return G.soft ~= nil end return G.units[unit] ~= nil end
-UnitIsGameObject = function(unit) return unit == "softinteract" and G.soft ~= nil and G.soft.object or false end
+UnitExists = function(unit) if unit == "softinteract" then return G.soft ~= nil and not G.soft.object end return G.units[unit] ~= nil end
+UnitIsGameObject = function(unit)
+  if unit == "softinteract" then return G.soft ~= nil and G.soft.object or false end
+  return G.objUnits ~= nil and G.objUnits[unit] or false
+end
 UnitGUID = function(unit) if unit == "softinteract" and G.soft then return G.soft.guid end end
 CURSOR_IDS = {}
 for i, name in ipairs({ "Mine", "UnableMine", "GatherHerbs", "UnableGatherHerbs", "PickLock", "LootAll", "Quest", "Interact" }) do
@@ -230,7 +236,11 @@ for i, name in ipairs({ "Mine", "UnableMine", "GatherHerbs", "UnableGatherHerbs"
 end
 GetFileIDFromPath = function(path) return CURSOR_IDS[path:match("Cursor\\(%w+)$") or ""] end
 SetUnitCursorTexture = function(tex, unit)
-  if unit == "softinteract" and G.soft and G.soft.cursor then tex:SetTexture(CURSOR_IDS[G.soft.cursor]) return true end
+  if unit ~= "softinteract" or not G.soft then return false end
+  tex.atlas = G.soft.atlas
+  if G.soft.atlas then return true end
+  if G.soft.path then tex:SetTexture(G.soft.path) return true end
+  if G.soft.cursor then tex:SetTexture(CURSOR_IDS[G.soft.cursor]) return true end
   return false
 end
 C_QuestLog = { UnitIsRelatedToActiveQuest = function(unit) return unit == "softinteract" and G.soft ~= nil and G.soft.quest or false end }
@@ -249,6 +259,8 @@ local function Texture() local t = { shown = true } TEXTS = TEXTS or {} table.in
   elseif k == "IsShown" then return self.shown
   elseif k == "SetTexture" then self.tex = ...
   elseif k == "GetTexture" then return self.tex
+  elseif k == "SetAlpha" then self.alpha = ...
+  elseif k == "GetAtlas" then return self.atlas
   elseif k == "SetColorTexture" or k == "SetTextColor" or k == "SetVertexColor" then self.color = { ... }
   elseif k == "SetText" then self.text = ... elseif k == "GetStringWidth" then return #tostring(self.text or "") * 6
   elseif k == "SetFont" then self.font = { ... }
@@ -447,11 +459,19 @@ char = G.FarmGodCharDB
 check(db.prices.source == "auto" and db.session.autoStart and db.tracker.shown, "settings filled in from the defaults")
 check(db.categories.junk == "vendor" and db.categories.ore == "auction" and db.categories.other == "vendor",
       "each family with its default valuation")
-check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 3,
+check(db.glow.enabled, "lighting things up comes on by default")
+check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 4,
       "0.1.0's settings: green gear moved to vendor prices, blues left at auction prices")
 db.version, db.categories.blue = 2, "vendor"
 ns.MigrateSettings(db)
-check(db.categories.blue == "auction" and db.version == 3, "version 2 had the blues at vendor prices: back to auction prices")
+check(db.categories.blue == "auction" and db.version == 4, "version 2 had the blues at vendor prices: back to auction prices")
+db.version, db.glow.enabled = 3, False
+ns.MigrateSettings(db)
+check(db.glow.enabled and db.version == 4, "1.3.0 saved the glow off, its default then: on now")
+db.glow.enabled = False
+ns.MigrateSettings(db)
+check(not db.glow.enabled, "turned off by you, it stays off")
+db.glow.enabled = True
 db.categories.green = "auction"
 ns.MigrateSettings(db)
 check(db.categories.green == "auction", "once moved, your own choice stays")
@@ -1709,9 +1729,9 @@ def cvars():
     return {k: S.cvars[k] for k in CV}
 
 
-def soft(name, cursor=None, guid="GameObject-0-1-2-3-1731-1", object=True, quest=False):
+def soft(name, cursor=None, guid="GameObject-0-1-2-3-1731-1", object=True, quest=False, **more):
     S.units["softinteract"] = lua.table_from([name]) if name else None
-    S.soft = lua.table_from({"guid": guid, "object": object, "quest": quest, **({"cursor": cursor} if cursor else {})})
+    S.soft = lua.table_from({"guid": guid, "object": object, "quest": quest, **({"cursor": cursor} if cursor else {}), **more})
     G.Fire("PLAYER_SOFT_INTERACT_CHANGED", None, guid)
 
 
@@ -1724,7 +1744,10 @@ def colour():
 
 
 S.softPlate = G.CreateFrame("Frame", "NamePlate7")
-check(not gdb.enabled and cvars() == MINE and not glowf.shown, "lighting things up is off to begin with: the game's settings untouched")
+check(gdb.enabled, "on from the start")
+out = slash(word("glow", "brillo"))
+check(not gdb.enabled and out == [L.PREFIX + L.GLOW_OFF] and cvars() == MINE and db.glowSaved is None and not glowf.shown,
+      "/farmgod glow turns it off: the game's settings untouched")
 out = slash(word("glow", "brillo"))
 check(gdb.enabled and out == [L.PREFIX + L.GLOW_ON], "/farmgod glow turns it on")
 check(dict(db.glowSaved.items()) == MINE, "your settings kept")
@@ -1776,6 +1799,25 @@ plate = S.softPlate
 S.softPlate = None
 ns.GlowEvaluate()
 check(not glowf.shown, "no nameplate yet: nothing")
+check(ns.GlowStatus() == G.string.format(L.GLOW_NO_PLATE, "Copper Vein"), "and the tab says the game gives it none")
+plate4 = G.CreateFrame("Frame", "NamePlate4")
+S.unitPlates = lua.table_from({"nameplate4": plate4})
+S.objUnits = lua.table_from({"nameplate4": True})
+before4 = S.units["nameplate4"]
+S.units["nameplate4"] = lua.table_from(["Copper Vein"])
+G.Fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+check(glowf.shown and G.Same(glowf.point[2], plate4) and ns.glowNow.kind == "ore" and ns.glowNow.name == "Copper Vein",
+      "its nameplate found among the ones on screen")
+G.Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+S.unitPlates, S.objUnits = None, None
+S.units["nameplate4"] = before4
+check(not glowf.shown, "and gone with it")
+S.softPlate = plate
+soft("Silverleaf", None, guid="GameObject-0-1-2-3-1618-8", atlas="Cursor_GatherHerbs_32")
+check(glowf.shown and ns.glowNow.kind == "herb" and not ns.glowNow.unable, "the cursor as an atlas: a herb")
+soft("Mithril Deposit", None, guid="GameObject-0-1-2-3-2040-9", path="Interface\\Cursor\\UnableMine.blp")
+check(glowf.shown and ns.glowNow.kind == "ore" and ns.glowNow.unable, "the cursor as a path: a vein you can't mine yet")
+S.softPlate = None
 S.softPlate = plate
 S.soft = None
 G.Fire("PLAYER_SOFT_INTERACT_CHANGED")
@@ -1805,6 +1847,12 @@ for want in ("ring", "beam", "halo"):
     glowf.scripts.OnUpdate(glowf, 0.1)
     check(gdb.style == want and glowf_tex("glow_ring").shown == (want == "ring") and glowf_tex("glow_beam").shown == (want == "beam")
           and glowf_tex("glow_halo").shown, f"the light: {want}")
+check(gdb.alpha == 30 and 0 < glowf_tex("glow_halo").alpha <= 0.3, f"light by default: {glowf_tex('glow_halo').alpha}")
+opacity = gcontrols[L.OPT_GLOW_ALPHA]
+opacity.scripts.OnValueChanged(opacity, 100)
+glowf.scripts.OnUpdate(glowf, 0.1)
+check(gdb.alpha == 100 and glowf_tex("glow_halo").alpha > 0.6, "brighter, if you want it")
+opacity.scripts.OnValueChanged(opacity, 30)
 status = [c for c in page["gather"].controls.values() if c.setting == "status"][1]
 status.Refresh()
 check(status.text.text == ns.GlowStatus(), "the tab says what's lit")

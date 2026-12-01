@@ -1194,6 +1194,7 @@ local function Build()
 		{ 2, L.GLOW_ARC[2] }, { 1, L.GLOW_ARC[1] }, { 0, L.GLOW_ARC[0] },
 	}, function() return glowDb.arc end, function(v) glowDb.arc = v Glow() end)
 	y = Slider(page, y, L.OPT_GLOW_SIZE, 50, 200, 10, function() return glowDb.size end, function(v) glowDb.size = v end)
+	y = Slider(page, y, L.OPT_GLOW_ALPHA, 10, 100, 5, function() return glowDb.alpha end, function(v) glowDb.alpha = v end)
 	y = Slider(page, y, L.OPT_GLOW_HEIGHT, -150, 150, 10, function() return glowDb.height end,
 		function(v) glowDb.height = v Glow() end)
 	y = Status(page, y, ns.GlowStatus)

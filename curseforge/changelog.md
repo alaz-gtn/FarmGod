@@ -1,3 +1,10 @@
+# 1.3.1
+
+- **Fixed: nothing lit up.** FarmGod asked the game whether the thing in front of you was there in a way that always says no for veins, herbs and chests. Now it asks the right way, it also looks for the object's nameplate among the ones on screen, and it reads the cursor in every form the game gives it. If the game gives the object no nameplate, the Gathering tab says so.
+- **The glow is on from the start**: no need to turn it on. If you'd rather not have it, untick it in the Gathering tab or type `/farmgod glow`.
+- **A much lighter glow**: the light now shows at 30 % by default, and a new **Opacity** slider in the Gathering tab sets it from 10 % to 100 %.
+- If the light shows as a solid green square, the game hasn't found its pictures: that happens when the addon updates with the game open. Close the game and open it again (a /reload isn't enough for new files).
+
 # 1.3.0
 
 - **What you near lights up** (Gathering tab): ore veins, herbs, chests and quest objects glow as you get close, coloured by what they are, and in grey when you can't gather them yet. You choose a halo, rings or a beam, its size and height, how far (up to 15 m) and where (right ahead, ahead or all around), and a sound when a new vein, herb or chest lights up. It uses the game's interact target, so one thing lights up at a time: the one your interact key would use. For that it changes a few of the game's settings, and gives yours back when you turn it off or log out. If you use Lueur, FarmGod leaves this to it. Off by default; `/farmgod glow` turns it on.

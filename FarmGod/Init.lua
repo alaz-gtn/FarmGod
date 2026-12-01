@@ -68,9 +68,10 @@ local defaults = {
 	},
 	-- What you near lights up (the game's interact target): see Glow.lua
 	glow = {
-		enabled = false, -- it changes some of the game's settings: yours come back when it's off
+		enabled = true, -- on from the start (1.3.1); it changes some of the game's settings: yours come back when it's off
 		style = "halo", -- halo | ring | beam
 		size = 100, -- %
+		alpha = 30, -- % of the light that shows: it adds to the scene, so a little is plenty
 		height = 0, -- up or down from the object's nameplate, in pixels
 		range = 15, -- metres (Forever drops the target past 15)
 		arc = 2, -- 0 right ahead, 1 ahead, 2 all around
@@ -330,7 +331,7 @@ SlashCmdList.FARMGOD = function(msg)
 end
 
 -- Settings saved by an older version: what changed since
-local SETTINGS_VERSION = 3
+local SETTINGS_VERSION = 4
 function ns.MigrateSettings(db)
 	local version = db.version or 1
 	if version < 2 and db.categories.green == "auction" then
@@ -340,6 +341,10 @@ function ns.MigrateSettings(db)
 	if version == 2 and db.categories.blue == "vendor" then
 		-- version 2 moved the blues to vendor prices too, and they're better at auction prices
 		db.categories.blue = "auction"
+	end
+	if version < 4 then
+		-- 1.3.0 had the glow off by default, and saved that: from 1.3.1 it's on
+		db.glow.enabled = true
 	end
 	db.version = SETTINGS_VERSION
 end
