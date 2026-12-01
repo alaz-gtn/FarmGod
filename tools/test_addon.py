@@ -177,7 +177,8 @@ UnitClass = function(unit) local u = G.units[unit] if u then return "Class", u[3
 RAID_CLASS_COLORS = { WARRIOR = { colorStr = "ffc69b6d" }, ROGUE = { colorStr = "fffff468" } }
 Constants = { CharacterNameSeparatorConsts = { CHARACTERNAME_SURNAME_SEPARATOR = " " } }
 G.plates = {}
-C_NamePlate = { GetNamePlates = function() return G.plates end }
+C_NamePlate = { GetNamePlates = function() return G.plates end,
+  GetNamePlateForUnit = function(unit) if unit == "softinteract" and G.soft then return G.softPlate end end }
 MENUS = {}
 Menu = { ModifyMenu = function(tag, fn) MENUS[tag] = fn end }
 function MenuRoot() local r = { buttons = {} } function r:CreateDivider() end
@@ -217,6 +218,22 @@ UnitChannelInfo = function() return nil end
 GetUnitSpeed = function() return G.speed or 0 end
 IsMounted = function() return G.mounted or false end
 GetCVar = function(name) return G.cvars and G.cvars[name] end
+C_CVar = { GetCVar = GetCVar, SetCVar = function(name, v) G.cvars[name] = v CVAR_SETS = (CVAR_SETS or 0) + 1 end }
+C_AddOns = { IsAddOnLoaded = function(name) return G.addons and G.addons[name] or false end }
+-- The interact target: G.soft = { guid, object, cursor (a cursor's name), quest }, its nameplate G.softPlate
+UnitExists = function(unit) if unit == "softinteract" then return G.soft ~= nil end return G.units[unit] ~= nil end
+UnitIsGameObject = function(unit) return unit == "softinteract" and G.soft ~= nil and G.soft.object or false end
+UnitGUID = function(unit) if unit == "softinteract" and G.soft then return G.soft.guid end end
+CURSOR_IDS = {}
+for i, name in ipairs({ "Mine", "UnableMine", "GatherHerbs", "UnableGatherHerbs", "PickLock", "LootAll", "Quest", "Interact" }) do
+  CURSOR_IDS[name] = 1000 + i
+end
+GetFileIDFromPath = function(path) return CURSOR_IDS[path:match("Cursor\\(%w+)$") or ""] end
+SetUnitCursorTexture = function(tex, unit)
+  if unit == "softinteract" and G.soft and G.soft.cursor then tex:SetTexture(CURSOR_IDS[G.soft.cursor]) return true end
+  return false
+end
+C_QuestLog = { UnitIsRelatedToActiveQuest = function(unit) return unit == "softinteract" and G.soft ~= nil and G.soft.quest or false end }
 GetPlayerFacing = function() return G.facing or 0 end
 TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) if kind == 2 then TIP_POST = fn elseif kind == 0 then ITEM_TIP_POST = fn end end }
 ACCEPT, CANCEL = "Accept", "Cancel"
@@ -231,6 +248,7 @@ local function Texture() local t = { shown = true } TEXTS = TEXTS or {} table.in
   elseif k == "Hide" then self.shown = false elseif k == "Show" then self.shown = true
   elseif k == "IsShown" then return self.shown
   elseif k == "SetTexture" then self.tex = ...
+  elseif k == "GetTexture" then return self.tex
   elseif k == "SetColorTexture" or k == "SetTextColor" or k == "SetVertexColor" then self.color = { ... }
   elseif k == "SetText" then self.text = ... elseif k == "GetStringWidth" then return #tostring(self.text or "") * 6
   elseif k == "SetFont" then self.font = { ... }
@@ -1658,7 +1676,7 @@ check(not hudf.shown and G.Same(mm.parent, cluster) and mm.point[1] == "TOPRIGHT
 check(mm.width == 140 and mm.scale == 1.1 and mm.alpha == 1 and mm.strata == "LOW" and mm.mouse and mm.wheel
       and mm.mask == "Interface\\Masks\\CircleMaskScalable", "as it was: size, scale, alpha, layer, mouse and its round mask")
 check(libicon.shown and cluster.shown and toggle.word.text == L.SHOW, "its buttons and corner back")
-status = gcontrols["status"]
+status = [c for c in page["gather"].controls.values() if c.setting == "status"][0]
 status.Refresh()
 check("Find Herbs" in status.text.text and L.ON in status.text.text, f"the trackings as they are: {status.text.text}")
 db.hud.background, db.hud.size = "hidden", 80
@@ -1676,6 +1694,140 @@ check(hudf.shown, "a middle click on the minimap button opens it")
 G.FarmGod_ToggleHud()
 check(not hudf.shown, "and its key closes it")
 win.Hide(win)
+
+
+# ---------------------------------------------------------------- Gathering: what you near lights up
+CV = ["SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc", "SoftTargetInteractOnlyInRange",
+      "SoftTargetInteractRangeIsHard", "SoftTargetNameplateInteract", "SoftTargetIconGameObject", "nameplateGameObjectMaxDistance"]
+MINE = dict(zip(CV, ["1", "10", "0", "1", "1", "0", "0", "30"]))
+S.cvars = lua.table_from({**MINE, "rotateMinimap": "0"})
+glowf = G.NAMED["FarmGodGlow"]
+gdb = db.glow
+
+
+def cvars():
+    return {k: S.cvars[k] for k in CV}
+
+
+def soft(name, cursor=None, guid="GameObject-0-1-2-3-1731-1", object=True, quest=False):
+    S.units["softinteract"] = lua.table_from([name]) if name else None
+    S.soft = lua.table_from({"guid": guid, "object": object, "quest": quest, **({"cursor": cursor} if cursor else {})})
+    G.Fire("PLAYER_SOFT_INTERACT_CHANGED", None, guid)
+
+
+def glowf_tex(name):
+    return [t for t in G.TEXTS.values() if isinstance(t.tex, str) and t.tex.endswith(name)][0]
+
+
+def colour():
+    return tuple(round(x, 2) for x in glowf_tex("glow_halo").color.values())
+
+
+S.softPlate = G.CreateFrame("Frame", "NamePlate7")
+check(not gdb.enabled and cvars() == MINE and not glowf.shown, "lighting things up is off to begin with: the game's settings untouched")
+out = slash(word("glow", "brillo"))
+check(gdb.enabled and out == [L.PREFIX + L.GLOW_ON], "/farmgod glow turns it on")
+check(dict(db.glowSaved.items()) == MINE, "your settings kept")
+check(cvars() == dict(zip(CV, ["3", "15", "2", "0", "0", "1", "1", "30"])),
+      f"the game looks for something to use all around, up to 15 m, and gives objects a nameplate: {cvars()}")
+check(not glowf.shown and ns.GlowStatus() == L.GLOW_WAITING, "nothing near: nothing lit")
+S.cvars.SoftTargetIconGameObject = "0"
+ns.GlowEvaluate()
+check(S.cvars.SoftTargetIconGameObject == "1", "the game put objects' icons off after a loading screen: on again")
+soft("Copper Vein", "Mine")
+check(glowf.shown and G.Same(glowf.point[2], S.softPlate) and glowf.point[1] == "CENTER" and glowf.point[5] == 0,
+      "a copper vein near: the light on its nameplate")
+check(colour() == (1, 0.55, 0.15) and ns.glowNow.kind == "ore", "orange, for a vein")
+check(ns.GlowStatus() == G.string.format(L.GLOW_NOW, "Copper Vein", L.GLOW_KIND.ore), ns.GlowStatus())
+gdb.sound = True
+G.SOUNDKIT_PLAYED = lua.table()
+soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1617-2")
+check(colour() == (0.3, 1, 0.35) and list(G.SOUNDKIT_PLAYED.values()) == [3175], "a herb: green, and a ping when it's new")
+ns.GlowEvaluate()
+check(list(G.SOUNDKIT_PLAYED.values()) == [3175], "no second ping for the same herb")
+soft("Mithril Deposit", "UnableMine", guid="GameObject-0-1-2-3-2040-3")
+check(glowf.shown and colour() == (0.55, 0.55, 0.55) and ns.glowNow.unable and list(G.SOUNDKIT_PLAYED.values()) == [3175],
+      "a vein above your skill: grey, no ping")
+check(ns.GlowStatus() == G.string.format(L.GLOW_NOW, "Mithril Deposit", G.string.format(L.GLOW_UNABLE, L.GLOW_KIND.ore)), ns.GlowStatus())
+gdb.unable = False
+ns.GlowEvaluate()
+check(not glowf.shown, "or not at all, if you'd rather")
+gdb.unable, gdb.sound = True, False
+for name in ("Battered Chest", "Cofre maltrecho", "Solid Chest"):
+    soft(name, "Interact", guid="GameObject-0-1-2-3-2843-" + name)
+    check(glowf.shown and ns.glowNow.kind == "chest" and colour() == (1, 0.82, 0.2), f"a chest by its name: {name}")
+soft("Waterlogged Envelope", "Interact", guid="GameObject-0-1-2-3-9-4", quest=True)
+check(glowf.shown and ns.glowNow.kind == "quest" and colour() == (0.35, 0.8, 1), "what a quest of yours wants: blue")
+soft("Mailbox", "Interact", guid="GameObject-0-1-2-3-9-5")
+check(not glowf.shown, "a mailbox: not lit, unless you want everything")
+gdb.other = True
+ns.GlowEvaluate()
+check(glowf.shown and ns.glowNow.kind == "other", "with 'anything else'")
+gdb.other = False
+soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1617-6")
+gdb.herb = False
+ns.GlowEvaluate()
+check(not glowf.shown, "herbs off: herbs not lit")
+gdb.herb = True
+soft("Copper Vein", None, guid="Creature-0-1-2-3-99-7", object=False)
+check(not glowf.shown, "a creature or a body: not lit")
+soft("Copper Vein", "Mine")
+plate = S.softPlate
+S.softPlate = None
+ns.GlowEvaluate()
+check(not glowf.shown, "no nameplate yet: nothing")
+S.softPlate = plate
+S.soft = None
+G.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+check(not glowf.shown and ns.glowNow is None, "it leaves: the light goes")
+soft("Copper Vein", "Mine")
+win, pages = ns.OptionsWindow()
+page = {pp.key: pp for pp in pages.values()}
+ns.ShowOptionsPage("gather")
+gcontrols = {c.setting: c for c in page["gather"].controls.values()}
+S.combat = True
+rng = gcontrols[L.OPT_GLOW_RANGE]
+rng.scripts.OnValueChanged(rng, 8)
+check(gdb.range == 8 and S.cvars.SoftTargetInteractRange == "15" and ns.GlowStatus() == L.GLOW_COMBAT,
+      "in a fight the game's settings wait")
+S.combat = False
+G.Fire("PLAYER_REGEN_ENABLED")
+check(S.cvars.SoftTargetInteractRange == "8", "and change when it ends")
+arc = gcontrols[L.OPT_GLOW_ARC]
+arc.scripts.OnClick(arc)
+check(gdb.arc == 1 and S.cvars.SoftTargetInteractArc == "1", "only what's ahead of you")
+height = gcontrols[L.OPT_GLOW_HEIGHT]
+height.scripts.OnValueChanged(height, -40)
+check(glowf.point[5] == -40, "lower down")
+style = gcontrols[L.OPT_GLOW_STYLE]
+for want in ("ring", "beam", "halo"):
+    style.scripts.OnClick(style)
+    glowf.scripts.OnUpdate(glowf, 0.1)
+    check(gdb.style == want and glowf_tex("glow_ring").shown == (want == "ring") and glowf_tex("glow_beam").shown == (want == "beam")
+          and glowf_tex("glow_halo").shown, f"the light: {want}")
+status = [c for c in page["gather"].controls.values() if c.setting == "status"][1]
+status.Refresh()
+check(status.text.text == ns.GlowStatus(), "the tab says what's lit")
+win.Hide(win)
+G.Fire("PLAYER_LOGOUT")
+check(cvars() == MINE and db.glowSaved is None, "logging out gives the game its settings back before it saves them")
+S.cvars.SoftTargetInteractRange = "12"  # changed by you, with FarmGod off
+G.Fire("PLAYER_LOGIN")
+check(db.glowSaved.SoftTargetInteractRange == "12" and S.cvars.SoftTargetInteractRange == "8", "and back in: yours read again, ours on")
+G.Fire("PLAYER_ENTERING_WORLD")
+check(db.glowSaved.SoftTargetInteractRange == "12", "a game that closed without logging out: yours not lost")
+out = slash(word("glow", "brillo"))
+check(not gdb.enabled and out == [L.PREFIX + L.GLOW_OFF] and S.cvars.SoftTargetInteractRange == "12" and S.cvars.SoftTargetInteract == "1"
+      and db.glowSaved is None and not glowf.shown, "off: your settings back, nothing lit")
+S.addons = lua.table_from({"Lueur": True})
+before = cvars()
+out = slash(word("glow", "brillo"))
+check(gdb.enabled and out == [L.PREFIX + L.GLOW_LUEUR] and cvars() == before and not glowf.shown and ns.GlowStatus() == L.GLOW_LUEUR,
+      "with Lueur on, FarmGod leaves it to Lueur and touches nothing")
+gdb.enabled = False
+S.addons = None
+S.soft = None
+S.units["softinteract"] = None
 
 # ---------------------------------------------------------------- The minimap button
 button = G.NAMED["FarmGodMinimapButton"]

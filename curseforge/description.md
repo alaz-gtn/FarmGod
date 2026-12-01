@@ -16,6 +16,7 @@
 - 📜 **Track the materials you need**, like a quest's objectives ("40 Thorium Ore")
 - 🔨 **Crafting cost in any item's tooltip**, against its auction price, even for professions you don't have
 - 🌿 **Herbs and minerals at once**: Find Herbs and Find Minerals by turns, and a **gathering HUD** with the minimap big and see-through
+- ✨ **What you near lights up**: veins, herbs, chests and quest objects glow as you get close
 - 🕒 **Gold per hour**, and a summary of your whole playing day
 
 ### De un vistazo
@@ -28,6 +29,7 @@
 - 📜 **Sigue los materiales que necesitas**, como si fueran los objetivos de una misión ("40 menas de torio")
 - 🔨 **Coste de fabricación en el tooltip de cualquier objeto**, frente a su precio en subasta, aunque no tengas la profesión
 - 🌿 **Hierbas y minerales a la vez**: Buscar hierbas y Buscar minerales por turnos, y un **HUD de recolección** con el minimapa en grande y transparente
+- ✨ **Lo que tienes cerca brilla**: filones, hierbas, cofres y objetos de misión se iluminan al acercarte
 - 🕒 **Oro por hora**, y un resumen de toda tu jornada de juego
 
 Everything is set up from the **minimap button** or `/farmgod`. English and Spanish.
@@ -83,6 +85,7 @@ Past days are kept, so you know what that six-hour evening of dungeons, farming 
 
 - **Herbs and minerals together**: Find Herbs and Find Minerals by turns, every few seconds. Each change costs a global cooldown, so only out of combat, not while casting or looting, in the open world and, if you want, only while moving or mounted. If Forever lets both stay on, both stay on.
 - **Gathering HUD**: the minimap big and see-through in the middle of the screen. The nodes it tracks, and GatherMate2's, lie around you where they are, with N, E, S and W around it. Choose its size, the nodes' opacity and how much of the map shows under them. Open it with a key, `/farmgod hud` or a middle click on the minimap button.
+- **What you near lights up**: ore veins, herbs, chests and quest objects glow as you get close, each in its colour, and in grey what you can't gather yet. A halo, rings or a beam, with a sound if you want one. It uses the game's interact target: one thing at a time, the one your interact key would use, up to 15 m. If you use Lueur, FarmGod leaves this to it.
 
 ### Player notes: who's farming your layer
 
@@ -148,6 +151,7 @@ Las jornadas anteriores se guardan, así sabes cuánto te dejó de verdad esa ta
 
 - **Hierbas y minerales a la vez**: Buscar hierbas y Buscar minerales por turnos, cada pocos segundos. Cada cambio gasta un tiempo de reutilización global, así que solo fuera de combate, sin estar lanzando ni despojando, en el mundo abierto y, si quieres, solo en movimiento o montado. Si Forever deja los dos encendidos, se quedan los dos.
 - **HUD de recolección**: el minimapa en grande y transparente en el centro de la pantalla. Los nodos que rastrea, y los de GatherMate2, quedan a tu alrededor donde están, con N, E, S y O alrededor. Eliges su tamaño, la opacidad de los nodos y cuánto se ve del mapa debajo. Se abre con una tecla, con `/farmgod hud` o con el clic central en el botón del minimapa.
+- **Lo que tienes cerca brilla**: los filones, hierbas, cofres y objetos de misión se iluminan al acercarte, cada uno de su color, y en gris lo que aún no puedes recoger. Un halo, aros o una columna de luz, con un sonido si quieres. Usa el objetivo de interacción del juego: una cosa cada vez, la que cogería la tecla de interactuar, hasta 15 m. Si usas Lueur, FarmGod se lo deja a él.
 
 ### Notas a jugadores: quién farmea tu capa
 

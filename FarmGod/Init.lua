@@ -66,6 +66,18 @@ local defaults = {
 		compass = true, -- N, E, S, W around it
 		combatClose = false,
 	},
+	-- What you near lights up (the game's interact target): see Glow.lua
+	glow = {
+		enabled = false, -- it changes some of the game's settings: yours come back when it's off
+		style = "halo", -- halo | ring | beam
+		size = 100, -- %
+		height = 0, -- up or down from the object's nameplate, in pixels
+		range = 15, -- metres (Forever drops the target past 15)
+		arc = 2, -- 0 right ahead, 1 ahead, 2 all around
+		ore = true, herb = true, chest = true, quest = true, other = false,
+		unable = true, -- in grey what you can't gather yet
+		sound = false, -- a ping when a new vein, herb or chest lights up
+	},
 	minimapButton = { hide = false, angle = 220 },
 	positions = {},
 }

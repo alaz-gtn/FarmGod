@@ -32,6 +32,10 @@ Addon de sesiones de farmeo para WoW Forever (en CurseForge: proyecto 1818570, a
     - Oculta los botones del minimapa y la esquina mientras está abierto. Los puntos de GatherMate2 se recolocan solos con el tamaño del minimapa.
     - Al cerrarlo, todo vuelve como estaba: padre, anclajes, tamaño, escala, alfa, capa, ratón y máscara (la redonda del juego si no se puede leer la que tenía).
     - Se abre con una tecla (`Bindings.xml`), con `/farmgod hud` o con el clic central en el botón del minimapa.
+  - **Brillo** (`Glow.lua`, desde la 1.3.0): ilumina lo que tienes cerca (filones, hierbas, cofres y objetos de misión), como hace Lueur, pero con código e imágenes propios (`media/glow_*.tga`, de `tools/make_glow.py`). Lueur no tiene licencia, así que no se copia nada suyo.
+    - Usa el objetivo de interacción del juego, la unidad `softinteract`. Cambia unas CVars del soft targeting para que el juego le dé placa de nombre, y pone la luz en esa placa. Por eso brilla un objeto cada vez, el que cogería la tecla de interactuar, y solo hasta 15 m: Forever lo suelta más lejos.
+    - Qué es lo dice el cursor que el juego pondría encima (`SetUnitCursorTexture` contra `GetFileIDFromPath("Interface\\Cursor\\…")`): Mine, GatherHerbs, Quest… Con "Unable" delante sale en gris. Los cofres se reconocen por el nombre, y los objetos de misión también con `C_QuestLog.UnitIsRelatedToActiveQuest`.
+    - Guarda tus valores en `FarmGodDB.glowSaved` y te los devuelve al apagarlo y al salir del juego. En combate espera a que acabe. Si Lueur está cargado, no toca nada.
 - **Aviso de botín gordo**: en el chat, lo que valga 5 de oro o más (se cambia en las opciones).
 - **Jornada**: el resumen de todo lo que juegas, haya sesión o no. Cuenta desde que te conectas hasta que pasas más de 3 horas desconectado (se cambia, y se puede empezar otra a mano). Incluye:
   - el oro ganado de verdad (el que tienes ahora menos el que tenías al empezar) y por hora jugada;

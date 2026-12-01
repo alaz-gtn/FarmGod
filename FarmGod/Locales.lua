@@ -291,6 +291,28 @@ local L = {
 	BIND_HUD = "Gathering HUD",
 	BIND_SWAP = "Alternate herbs and minerals",
 	TIP_MIDDLE = "Middle click: the gathering HUD",
+	SEC_GLOW = "Light up what you near",
+	OPT_GLOW = "Veins, herbs, chests and quest objects glow as you near them",
+	OPT_GLOW_STYLE = "The light",
+	GLOW_STYLE = { halo = "Halo", ring = "Rings", beam = "Beam" },
+	OPT_GLOW_KIND = { ore = "Ore veins", herb = "Herbs", chest = "Chests", quest = "Quest objects", other = "Anything else you can use" },
+	OPT_GLOW_UNABLE = "In grey what you can't gather yet",
+	OPT_GLOW_SOUND = "A sound when a vein, herb or chest lights up",
+	OPT_GLOW_RANGE = "How far (metres)",
+	OPT_GLOW_ARC = "Where",
+	GLOW_ARC = { [0] = "Right ahead", [1] = "Ahead", [2] = "All around" },
+	OPT_GLOW_SIZE = "Size (%)",
+	OPT_GLOW_HEIGHT = "Higher or lower",
+	GLOW_KIND = { ore = "ore vein", herb = "herb", chest = "chest", quest = "quest object", other = "object" },
+	GLOW_UNABLE = "%s, not yet",
+	GLOW_NOW = "Lit now: %s (%s)",
+	GLOW_WAITING = "On: the next thing near you will light up.",
+	GLOW_STATE_OFF = "Off.",
+	GLOW_COMBAT = "It will change the game's settings when the fight ends.",
+	GLOW_LUEUR = "Lueur is on and already lights things up, so FarmGod leaves it to Lueur.",
+	GLOW_ON = "what you near lights up.",
+	GLOW_OFF = "nothing lights up any more; the game has its settings back.",
+	GLOW_HINT = "It uses the game's interact target (soft targeting): what lights up is the one thing the interact key would use, the nearest one, up to 15 m (Forever drops it further away). For that it changes a few of the game's settings, and gives yours back when you turn it off or log out. If Lueur is on, FarmGod leaves this to it.",
 
 	TIP_KILLS = "Kills",
 	TIP_LOOTED = "Looted",
@@ -315,6 +337,7 @@ local L = {
 		"  /farmgod day  - your playing day: gold made, where from, loot, kills",
 		"  /farmgod hud  - the gathering HUD (or a key, or middle click the minimap button)",
 		"  /farmgod swap  - alternate Find Herbs and Find Minerals, or stop",
+		"  /farmgod glow  - veins, herbs, chests and quest objects glow as you near them, or not",
 		"  /farmgod history  - the last sessions",
 		"  /farmgod prices  - read the prices again",
 		"  /farmgod show  - show or hide the window",
@@ -590,6 +613,28 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.BIND_HUD = "HUD de recolección"
 	L.BIND_SWAP = "Alternar hierbas y minerales"
 	L.TIP_MIDDLE = "Clic central: el HUD de recolección"
+	L.SEC_GLOW = "Iluminar lo que tienes cerca"
+	L.OPT_GLOW = "Los filones, hierbas, cofres y objetos de misión brillan al acercarte"
+	L.OPT_GLOW_STYLE = "La luz"
+	L.GLOW_STYLE = { halo = "Halo", ring = "Aros", beam = "Columna" }
+	L.OPT_GLOW_KIND = { ore = "Filones", herb = "Hierbas", chest = "Cofres", quest = "Objetos de misión", other = "Cualquier otra cosa que se pueda usar" }
+	L.OPT_GLOW_UNABLE = "En gris lo que aún no puedes recoger"
+	L.OPT_GLOW_SOUND = "Un sonido cuando se ilumina un filón, una hierba o un cofre"
+	L.OPT_GLOW_RANGE = "Hasta dónde (metros)"
+	L.OPT_GLOW_ARC = "Dónde"
+	L.GLOW_ARC = { [0] = "Justo enfrente", [1] = "Delante", [2] = "Alrededor" }
+	L.OPT_GLOW_SIZE = "Tamaño (%)"
+	L.OPT_GLOW_HEIGHT = "Más arriba o más abajo"
+	L.GLOW_KIND = { ore = "filón", herb = "hierba", chest = "cofre", quest = "objeto de misión", other = "objeto" }
+	L.GLOW_UNABLE = "%s, aún no"
+	L.GLOW_NOW = "Ahora brilla: %s (%s)"
+	L.GLOW_WAITING = "Encendido: brillará lo próximo que tengas cerca."
+	L.GLOW_STATE_OFF = "Apagado."
+	L.GLOW_COMBAT = "Cambiará los ajustes del juego al acabar el combate."
+	L.GLOW_LUEUR = "Lueur está activo y ya ilumina las cosas, así que FarmGod se lo deja a él."
+	L.GLOW_ON = "lo que tienes cerca brilla."
+	L.GLOW_OFF = "ya no brilla nada; el juego tiene otra vez sus ajustes."
+	L.GLOW_HINT = "Usa el objetivo de interacción del juego (el soft targeting): brilla lo único que usaría la tecla de interactuar, lo más cercano, hasta 15 m (más lejos, Forever lo suelta). Para eso cambia algunos ajustes del juego, y te devuelve los tuyos al apagarlo o al salir. Si tienes Lueur activo, FarmGod se lo deja a él."
 
 	L.TIP_KILLS = "Bichos matados"
 	L.TIP_LOOTED = "Despojados"
@@ -614,6 +659,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /farmgod jornada  - tu jornada: oro ganado, de dónde, botín, bichos",
 		"  /farmgod hud  - el HUD de recolección (o una tecla, o clic central en el botón del minimapa)",
 		"  /farmgod alternar  - alternar Buscar hierbas y Buscar minerales, o dejar de hacerlo",
+		"  /farmgod brillo  - que brillen los filones, hierbas, cofres y objetos de misión al acercarte, o no",
 		"  /farmgod historial  - las últimas sesiones",
 		"  /farmgod precios  - volver a leer los precios",
 		"  /farmgod mostrar  - mostrar u ocultar la ventana",

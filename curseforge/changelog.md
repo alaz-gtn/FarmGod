@@ -1,3 +1,7 @@
+# 1.3.0
+
+- **What you near lights up** (Gathering tab): ore veins, herbs, chests and quest objects glow as you get close, coloured by what they are, and in grey when you can't gather them yet. You choose a halo, rings or a beam, its size and height, how far (up to 15 m) and where (right ahead, ahead or all around), and a sound when a new vein, herb or chest lights up. It uses the game's interact target, so one thing lights up at a time: the one your interact key would use. For that it changes a few of the game's settings, and gives yours back when you turn it off or log out. If you use Lueur, FarmGod leaves this to it. Off by default; `/farmgod glow` turns it on.
+
 # 1.2.0
 
 - **Gathering tab** in the options.

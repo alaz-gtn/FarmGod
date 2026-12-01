@@ -1177,6 +1177,27 @@ local function Build()
 	y = Check(page, y, L.OPT_HUD_COMPASS, function() return hudDb.compass end, function(v) hudDb.compass = v Hud() end)
 	y = Check(page, y, L.OPT_HUD_COMBAT, function() return hudDb.combatClose end, function(v) hudDb.combatClose = v end)
 	y = Hint(page, y, L.HUD_HINT)
+	local glowDb = db.glow
+	local function Glow() ns.UpdateGlow() end
+	y = Section(page, y, L.SEC_GLOW)
+	y = Check(page, y, L.OPT_GLOW, function() return glowDb.enabled end, function(v) glowDb.enabled = v Glow() end)
+	y = Choice(page, y, L.OPT_GLOW_STYLE, {
+		{ "halo", L.GLOW_STYLE.halo }, { "ring", L.GLOW_STYLE.ring }, { "beam", L.GLOW_STYLE.beam },
+	}, function() return glowDb.style end, function(v) glowDb.style = v Glow() end)
+	for _, kind in ipairs({ "ore", "herb", "chest", "quest", "other" }) do
+		y = Check(page, y, L.OPT_GLOW_KIND[kind], function() return glowDb[kind] end, function(v) glowDb[kind] = v Glow() end)
+	end
+	y = Check(page, y, L.OPT_GLOW_UNABLE, function() return glowDb.unable end, function(v) glowDb.unable = v Glow() end)
+	y = Check(page, y, L.OPT_GLOW_SOUND, function() return glowDb.sound end, function(v) glowDb.sound = v end)
+	y = Slider(page, y, L.OPT_GLOW_RANGE, 5, 15, 1, function() return glowDb.range end, function(v) glowDb.range = v Glow() end)
+	y = Choice(page, y, L.OPT_GLOW_ARC, {
+		{ 2, L.GLOW_ARC[2] }, { 1, L.GLOW_ARC[1] }, { 0, L.GLOW_ARC[0] },
+	}, function() return glowDb.arc end, function(v) glowDb.arc = v Glow() end)
+	y = Slider(page, y, L.OPT_GLOW_SIZE, 50, 200, 10, function() return glowDb.size end, function(v) glowDb.size = v end)
+	y = Slider(page, y, L.OPT_GLOW_HEIGHT, -150, 150, 10, function() return glowDb.height end,
+		function(v) glowDb.height = v Glow() end)
+	y = Status(page, y, ns.GlowStatus)
+	y = Hint(page, y, L.GLOW_HINT)
 	Done(page, y)
 
 	-- Goals: so many of an item, as a quest's objectives
