@@ -1,3 +1,8 @@
+# 1.4.1
+
+- **One bag in the menu bar is on from the start**: in 1.4.0 it came off and nobody found it. Your backpack is now at the end of the game's menu bar, and the other bags and the key ring come out over it while the mouse is on it. The first time, the chat says so. If you'd rather have the bag bar, `/farmgod bag` (or the Bags & alerts tab) gives it back, and it stays that way.
+- `/farmgod bags` works too (and `/farmgod bolsas` in Spanish).
+
 # 1.4.0
 
 - **Skill-up colours**: veins and herbs now glow in the colour of your chance of a skill-up, as the game colours recipes: orange sure, yellow likely, green now and then, grey never, and red if you can't gather them yet (what your gear adds counts). With nothing left to learn, or if you'd rather, they're coloured by what they are, as before.

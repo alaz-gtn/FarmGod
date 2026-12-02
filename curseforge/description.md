@@ -108,7 +108,7 @@ Each session notes where its loot came from. The Earnings tab adds it up over yo
 ### Bags, merchants and mail
 
 - **Bags**: free slots at the foot of the window and when they'll be full at your pace; a warning when only a few are left, and when they're full.
-- **One bag in the menu bar**: your backpack at the end of the game's menu bar, instead of the whole bag bar; the other bags and the key ring come out over it when you need them. Off by default: `/farmgod bag`.
+- **One bag in the menu bar**: your backpack at the end of the game's menu bar, instead of the whole bag bar; the other bags and the key ring come out over it when you need them. On by default; `/farmgod bag` gives you the bag bar back.
 - **Your greys sold** with a button next to the merchant, or by themselves when you open one.
 - **To your bank character**: a button next to the mailbox sends it the families you choose, 12 items a letter.
 - **Item alerts**: the items you want to be told of when they drop, whatever they're worth: a sound and their name in the middle of the screen.
@@ -193,7 +193,7 @@ Cada sesión apunta de dónde sale su botín. La pestaña Rendimiento lo suma de
 ### Bolsas, vendedores y correo
 
 - **Bolsas**: los huecos libres abajo en la ventana y cuándo se llenan a tu ritmo; un aviso cuando quedan pocos y cuando se llenan.
-- **Una sola bolsa en la barra de menús**: la mochila al final de la barra de menús del juego, en lugar de toda la barra de bolsas; las demás bolsas y el llavero salen encima cuando los necesitas. Viene apagado: `/farmgod bolsa`.
+- **Una sola bolsa en la barra de menús**: la mochila al final de la barra de menús del juego, en lugar de toda la barra de bolsas; las demás bolsas y el llavero salen encima cuando los necesitas. Viene encendido; `/farmgod bolsa` te devuelve la barra de bolsas.
 - **Tus grises vendidos** con un botón junto al vendedor, o solos al abrirlo.
 - **A tu banquero**: un botón junto al buzón le envía las familias que elijas, 12 objetos por carta.
 - **Avisos de objetos**: los que quieres que te avise cuando caigan, valgan lo que valgan: un sonido y su nombre en el centro de la pantalla.

@@ -400,6 +400,7 @@ local L = {
 	MENUBAG_OFF = "the bag bar is back.",
 	MENUBAG_WAIT = "in combat: it changes when the fight is over.",
 	MENUBAG_NONE = "your game hasn't got the menu bar FarmGod knows, so the bags stay as they are.",
+	MENUBAG_NEWS = "your backpack is now at the end of the menu bar, and the other bags come out over it when the mouse is on it. /farmgod bag gives you the bag bar back.",
 	MENUBAG_HINT = "The bag bar goes and the backpack moves into the game's menu bar. It's the game's own: a click opens it (all your bags with Bagnon or combined bags) and Shift+click opens them all. The other bags and the key ring come out over it while the mouse is on it, or while you carry a bag to put on.",
 
 	-- Selling the greys
@@ -859,6 +860,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.MENUBAG_OFF = "vuelve la barra de bolsas."
 	L.MENUBAG_WAIT = "en combate: cambia cuando acabe la pelea."
 	L.MENUBAG_NONE = "tu juego no tiene la barra de menús que FarmGod conoce, así que las bolsas se quedan como están."
+	L.MENUBAG_NEWS = "tu mochila está ahora al final de la barra de menús, y las demás bolsas salen encima al pasar el ratón. /farmgod bolsa te devuelve la barra de bolsas."
 	L.MENUBAG_HINT = "La barra de bolsas se va y la mochila pasa a la barra de menús del juego. Es la del juego: con un clic se abre (todas tus bolsas con Bagnon o con las bolsas combinadas) y con Mayús+clic se abren todas. Las demás bolsas y el llavero salen encima mientras tienes el ratón en ella, o mientras llevas una bolsa para ponértela."
 
 	L.SEC_VENDOR = "Vendedores"

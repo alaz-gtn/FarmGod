@@ -503,24 +503,33 @@ check(db.prices.source == "auto" and db.session.autoStart and db.tracker.shown, 
 check(db.categories.junk == "vendor" and db.categories.ore == "auction" and db.categories.other == "vendor",
       "each family with its default valuation")
 check(db.glow.enabled and db.glow.other, "lighting things up comes on by default, anything you can use too")
-check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 5,
+check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 6,
       "0.1.0's settings: green gear moved to vendor prices, blues left at auction prices")
 db.version, db.categories.blue = 2, "vendor"
 ns.MigrateSettings(db)
-check(db.categories.blue == "auction" and db.version == 5, "version 2 had the blues at vendor prices: back to auction prices")
+check(db.categories.blue == "auction" and db.version == 6, "version 2 had the blues at vendor prices: back to auction prices")
 db.version, db.glow.enabled = 3, False
 ns.MigrateSettings(db)
-check(db.glow.enabled and db.version == 5, "1.3.0 saved the glow off, its default then: on now")
+check(db.glow.enabled and db.version == 6, "1.3.0 saved the glow off, its default then: on now")
 db.glow.enabled = False
 ns.MigrateSettings(db)
 check(not db.glow.enabled, "turned off by you, it stays off")
 db.glow.enabled = True
 db.version, db.glow.other = 4, False
 ns.MigrateSettings(db)
-check(db.glow.other and db.version == 5, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
+check(db.glow.other and db.version == 6, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
 db.glow.other = False
 ns.MigrateSettings(db)
 check(not db.glow.other, "turned off by you, it stays off")
+db.glow.other = True
+check(db.bags.menu is True, "one bag in the menu bar comes on by default")
+db.version, db.bags.menu = 5, False
+ns.MigrateSettings(db)
+check(db.bags.menu is True and db.version == 6 and ns.menuBagNews, "1.4.0 saved the one bag off, its default then: on now, and it'll say so")
+db.bags.menu = False
+ns.MigrateSettings(db)
+check(db.bags.menu is False, "turned off by you, it stays off")
+db.bags.menu = True
 db.glow.other = True
 db.categories.green = "auction"
 ns.MigrateSettings(db)
@@ -2450,15 +2459,23 @@ def corners():
     return pts.get("TOPLEFT"), pts.get("BOTTOMRIGHT")
 
 
-check(ns.defaults.bags.menu is False and not ns.MenuBagActive(), "one bag in the menu: off by default (it changes everyone's bars)")
-G.Fire("PLAYER_LOGIN")
-check(G.Same(bag.parent, bags_bar) and ns.MenuBagStatus() == L.MENUBAG_STATE_OFF, "off: the game's bag bar as it is")
+check(ns.defaults.bags.menu is True and not ns.MenuBagActive(), "one bag in the menu: on by default (off, nobody found it)")
 check(any(word("/farmgod bag ", "/farmgod bolsa ") in line for line in L.HELP.values()), "/farmgod help tells of it")
 layouts = G.MENU_LAYOUTS
-out = slash(word("bag", "bolsa"))
+printed.clear()
+G.Fire("PLAYER_LOGIN")
 holder = G.NAMED.FarmGodMenuBag
 flyout = G.NAMED.FarmGodMenuBagFlyout
-check(out == [L.PREFIX + L.MENUBAG_ON] and ns.db.bags.menu is True and ns.MenuBagActive(), "/farmgod bag: on, and it says so")
+check(ns.MenuBagActive() and G.Same(bag.parent, holder) and L.PREFIX + L.MENUBAG_NEWS in printed,
+      "logging in: the bag goes to the menu, and the chat says where the bags went and how to have them back")
+printed.clear()
+G.Fire("PLAYER_LOGIN")
+check(ns.MenuBagActive() and L.PREFIX + L.MENUBAG_NEWS not in printed, "the next login says nothing")
+out = slash(word("bag", "bolsa"))
+check(out == [L.PREFIX + L.MENUBAG_OFF] and ns.db.bags.menu is False and not ns.MenuBagActive() and G.Same(bag.parent, bags_bar)
+      and ns.MenuBagStatus() == L.MENUBAG_STATE_OFF, "/farmgod bag: the game's bag bar as it is, and it says so")
+out = slash(word("bags", "bolsas"))
+check(out == [L.PREFIX + L.MENUBAG_ON] and ns.db.bags.menu is True and ns.MenuBagActive(), "/farmgod bags (plural too): on again, and it says so")
 check(G.Same(holder.parent, menu) and at(holder, "LEFT", G.MainMenuMicroButton, "RIGHT", 1, 0) and holder.shown,
       "its place is in the menu, after its last shown button")
 check(G.Same(bag.parent, holder) and at(bag, "CENTER", holder, "CENTER") and abs(bag.scale - 0.8) < 1e-6,

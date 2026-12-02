@@ -5,7 +5,8 @@ local L = ns.L
 -- game hides its arrow (BagsBar.hideExpandToggle), so it's always the backpack, four bags and the
 -- key ring. With this on, the backpack goes to the end of the micro menu, inside its frame, and the
 -- rest come out over it while the mouse is on it or you carry a bag. It's still the game's own
--- button: its click (and Bagnon's), its tooltip and its free slots.
+-- button: its click (and Bagnon's), its tooltip and its free slots. On by default since 1.4.1:
+-- off, nobody found it.
 -- Nothing of Blizzard's is called or written here: no AddButton, no layoutIndex, no Layout(). Their
 -- Edit Mode runs secure code, and an addon's value read there spreads to the action bars. Frames
 -- are only moved, and hooks only look
@@ -371,9 +372,16 @@ events:SetScript("OnEvent", function(_, event)
 	elseif event == "PLAYER_LOGIN" or waiting then
 		Apply()
 		Place()
+		-- Turned on by an update (or a first install): say where the bags went, and how to have them back
+		if event == "PLAYER_LOGIN" and ns.menuBagNews and active then
+			ns.menuBagNews = nil
+			ns.Print(L.MENUBAG_NEWS)
+		end
 		if ns.RefreshOptionsPage then ns.RefreshOptionsPage("errands") end
 	end
 end)
 
 ns.commands.bag = function() ns.SetMenuBag() end
+ns.commands.bags = ns.commands.bag
 ns.commands.bolsa = ns.commands.bag
+ns.commands.bolsas = ns.commands.bag

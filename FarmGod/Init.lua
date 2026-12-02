@@ -52,7 +52,7 @@ local defaults = {
 	bags = {
 		warn = 4, -- said when this many slots or fewer are left (0: never)
 		sound = false,
-		menu = false, -- the backpack alone at the end of the game's menu bar, the other bags over it (MenuBag.lua)
+		menu = true, -- the backpack alone at the end of the game's menu bar, the other bags over it (MenuBag.lua)
 	},
 	day = {
 		gapHours = 3, -- a playing day ends after this long logged out
@@ -366,7 +366,7 @@ SlashCmdList.FARMGOD = function(msg)
 end
 
 -- Settings saved by an older version: what changed since
-local SETTINGS_VERSION = 5
+local SETTINGS_VERSION = 6
 function ns.MigrateSettings(db)
 	local version = db.version or 1
 	if version < 2 and db.categories.green == "auction" then
@@ -385,6 +385,12 @@ function ns.MigrateSettings(db)
 		-- up to 1.3.1 the glow left out what isn't a vein, herb, chest or quest object, and saved
 		-- that: from 1.4.0 anything you can use lights up too (2 Dec 2026, an object in the sand)
 		db.glow.other = true
+	end
+	if version < 6 then
+		-- 1.4.0 had the one bag in the menu bar off by default, and saved that: from 1.4.1 it's on
+		-- (2 Dec 2026, "no me sale"). The first login says so in the chat (MenuBag.lua)
+		db.bags.menu = true
+		ns.menuBagNews = true
 	end
 	db.version = SETTINGS_VERSION
 end
