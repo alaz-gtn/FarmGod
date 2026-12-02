@@ -135,10 +135,11 @@ local function ScanPlates()
 end
 ns.ScanPlates = ScanPlates
 
--- Another layer: who was on the last one isn't on this one
+-- Another layer: who was on the last one isn't on this one, and what you emptied there is full
 function ns.LayerChanged()
 	wipe(recent)
 	wipe(alerted)
+	if ns.NewLayer then ns.NewLayer() end
 	Changed()
 end
 

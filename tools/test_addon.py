@@ -3,6 +3,7 @@
 Usage: python -I test_addon.py <FarmGod folder> [enUS|esES]
 Needs: pip install lupa
 """
+import math
 import re
 import sys
 from pathlib import Path
@@ -82,6 +83,7 @@ ITEMS = {
   [246948] = { "Distilled Firewater", 1, 200, 0, 1 }, [2319] = { "Medium Leather", 1, 15, 7, 6 },
   [4234] = { "Heavy Leather", 1, 60, 7, 6 }, [118] = { "Minor Healing Potion", 1, 5, 0, 1 },
   [765] = { "Silverleaf", 1, 5, 7, 9 }, [3371] = { "Empty Vial", 1, 1, 7, 0 }, [2678] = { "Mild Spices", 1, 1, 7, 8 }, [15002] = { "Blue Boots", 3, 3000, 4, 0, 2 },
+  [13468] = { "Black Lotus", 1, 1000, 7, 9 }, [2772] = { "Iron Ore", 1, 50, 7, 7 }, [3858] = { "Mithril Ore", 1, 100, 7, 7 },
 }
 QUALITY_COLOURS = { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [3] = "ff0070dd" }
 -- An item link, with the old colour code or Midnight's |cnIQ tag
@@ -121,7 +123,7 @@ C_Item = {
   RequestLoadItemDataByID = function(id) G.requested[id] = true end,
 }
 -- The price addons: Auctionator's last scan and TSM's sources
-AH = { [2770] = 60, [2771] = 150, [818] = 2500, [2447] = 40, [7068] = 12000, [10940] = 300, [15000] = 15000,
+AH = { [2770] = 60, [2771] = 150, [818] = 2500, [2447] = 40, [7068] = 12000, [10940] = 300, [15000] = 15000, [13468] = 600000,
        [50000] = 80, [2589] = 5, [15001] = 90000, [15002] = 40000,
        [2840] = 50, [3576] = 120, [2841] = 100, [3819] = 30, [8846] = 150, [246948] = 1000 }
 -- What the merchants Auctionator has seen charge
@@ -146,7 +148,13 @@ C_Item.GetItemCount = function(id, bank) return (G.bag[id] or 0) + (bank and (G.
 NUM_BAG_SLOTS = 4
 C_Container = {
   GetContainerNumSlots = function(bag) return G.bags[bag] and #G.bags[bag] or 0 end,
-  GetContainerItemInfo = function(bag, slot) local id = G.bags[bag] and G.bags[bag][slot] if id then return { itemID = id, hyperlink = Link(id) } end end,
+  GetContainerItemInfo = function(bag, slot)
+    local id = G.bags[bag] and G.bags[bag][slot]
+    if not id then return nil end
+    local it, key = ITEMS[id], bag .. ":" .. slot
+    return { itemID = id, hyperlink = Link(id), quality = it and it[2], stackCount = G.stacks and G.stacks[key] or 1,
+      isBound = it and it[6] == 1 or false, isLocked = G.locked and G.locked[key] or false }
+  end,
 }
 -- The game finds an item by name only once it has seen it
 local byId = C_Item.GetItemInfo
@@ -229,7 +237,7 @@ UnitIsGameObject = function(unit)
   if unit == "softinteract" then return G.soft ~= nil and G.soft.object or false end
   return G.objUnits ~= nil and G.objUnits[unit] or false
 end
-UnitGUID = function(unit) if unit == "softinteract" and G.soft then return G.soft.guid end end
+UnitGUID = function(unit) if unit == "softinteract" and G.soft then return G.soft.guid end return G.guids and G.guids[unit] end
 CURSOR_IDS = {}
 for i, name in ipairs({ "Mine", "UnableMine", "GatherHerbs", "UnableGatherHerbs", "PickLock", "LootAll", "Quest", "Interact" }) do
   CURSOR_IDS[name] = 1000 + i
@@ -258,6 +266,7 @@ local function Texture() local t = { shown = true } TEXTS = TEXTS or {} table.in
   elseif k == "Hide" then self.shown = false elseif k == "Show" then self.shown = true
   elseif k == "IsShown" then return self.shown
   elseif k == "SetTexture" then self.tex = ...
+  elseif k == "SetBlendMode" then self.blend = ...
   elseif k == "GetTexture" then return self.tex
   elseif k == "SetAlpha" then self.alpha = ...
   elseif k == "GetAtlas" then return self.atlas
@@ -343,6 +352,40 @@ UIParent.height = 1000
 MinimapCluster = CreateFrame("Frame", "MinimapCluster", UIParent)
 Minimap = CreateFrame("Frame", "Minimap", MinimapCluster)
 Minimap.width = 140
+-- 1.4.0: skills, maps, merchants, the mailbox and the chat
+G.skills = {}
+GetNumSkillLines = function() return #G.skills end
+GetSkillLineInfo = function(i) local k = G.skills[i] if k then return k[1], k.header or false, true, k[2], 0, k[3] or 0, k[4] or 300 end end
+G.mapID, G.px, G.py = 1429, 0.5, 0.5
+CreateVector2D = function(x, y) return { x = x, y = y } end
+C_Map = {
+  GetBestMapForUnit = function() return G.mapID end,
+  GetPlayerMapPosition = function(mapID) if G.mapID then return { GetXY = function() return G.px, G.py end } end end,
+  -- Every map is 3000 yards across and 2000 down (the world's x runs north, its y west)
+  GetWorldPosFromMapPos = function(mapID, v) return 0, { GetXY = function() return 1000 - v.y * 2000, 1500 - v.x * 3000 end } end,
+}
+function Minimap:GetZoom() return G.zoom or 0 end
+IsIndoors = function() return G.indoors or false end
+WorldMapFrame = CreateFrame("Frame", "WorldMapFrame", UIParent)
+WORLD_CANVAS = CreateFrame("Frame", nil, WorldMapFrame)
+WORLD_CANVAS.width, WORLD_CANVAS.height = 1000, 600
+function WorldMapFrame:GetCanvas() return WORLD_CANVAS end
+function WorldMapFrame:GetMapID() return G.worldMap or 1429 end
+function WorldMapFrame:OnMapChanged() end
+WorldMapFrame.shown = false
+MerchantFrame = CreateFrame("Frame", "MerchantFrame", UIParent)
+MailFrame = CreateFrame("Frame", "MailFrame", UIParent)
+USED, MAIL, CHAT = {}, {}, {}
+C_Container.GetContainerNumFreeSlots = function(bag) if G.free and G.free[bag] then return G.free[bag], G.family and G.family[bag] or 0 end return 0, 0 end
+C_Container.UseContainerItem = function(bag, slot) table.insert(USED, bag .. ":" .. slot) end
+C_Container.PickupContainerItem = function(bag, slot) G.cursorItem = bag .. ":" .. slot end
+ClickSendMailItemButton = function(i) table.insert(MAIL, "attach " .. i .. " " .. tostring(G.cursorItem)) G.cursorItem = nil end
+ClearSendMail = function() table.insert(MAIL, "clear") end
+SendMail = function(to, subject, body) table.insert(MAIL, "send " .. to .. " " .. subject) end
+SendChatMessage = function(text, channel) table.insert(CHAT, { text, channel }) end
+IsInRaid = function() return G.raid or false end
+IsInGroup = function() return G.group or false end
+IsInGuild = function() return G.guild or false end
 GameFontNormal = { GetFont = function() return "font" end }
 UISpecialFrames = {}
 SOUNDKIT = { IG_MAINMENU_OPTION_CHECKBOX_ON = 1, IG_QUEST_LIST_COMPLETE = 878, RAID_WARNING = 8959 }
@@ -459,19 +502,26 @@ char = G.FarmGodCharDB
 check(db.prices.source == "auto" and db.session.autoStart and db.tracker.shown, "settings filled in from the defaults")
 check(db.categories.junk == "vendor" and db.categories.ore == "auction" and db.categories.other == "vendor",
       "each family with its default valuation")
-check(db.glow.enabled, "lighting things up comes on by default")
-check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 4,
+check(db.glow.enabled and db.glow.other, "lighting things up comes on by default, anything you can use too")
+check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 5,
       "0.1.0's settings: green gear moved to vendor prices, blues left at auction prices")
 db.version, db.categories.blue = 2, "vendor"
 ns.MigrateSettings(db)
-check(db.categories.blue == "auction" and db.version == 4, "version 2 had the blues at vendor prices: back to auction prices")
+check(db.categories.blue == "auction" and db.version == 5, "version 2 had the blues at vendor prices: back to auction prices")
 db.version, db.glow.enabled = 3, False
 ns.MigrateSettings(db)
-check(db.glow.enabled and db.version == 4, "1.3.0 saved the glow off, its default then: on now")
+check(db.glow.enabled and db.version == 5, "1.3.0 saved the glow off, its default then: on now")
 db.glow.enabled = False
 ns.MigrateSettings(db)
 check(not db.glow.enabled, "turned off by you, it stays off")
 db.glow.enabled = True
+db.version, db.glow.other = 4, False
+ns.MigrateSettings(db)
+check(db.glow.other and db.version == 5, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
+db.glow.other = False
+ns.MigrateSettings(db)
+check(not db.glow.other, "turned off by you, it stays off")
+db.glow.other = True
 db.categories.green = "auction"
 ns.MigrateSettings(db)
 check(db.categories.green == "auction", "once moved, your own choice stays")
@@ -902,7 +952,7 @@ check(len(labels) == 7 and all(G.Same(f.fontObject, labels[0].fontObject) for f 
       and labels[0].fontObject.font[1].endswith("FredokaOne-Regular.ttf") and labels[0].fontObject.font[2] == 15,
       "the seven tab names share one font object, round font at 15 (each loading the file itself left three undrawn in the game)")
 check(len(list(G.FONT_OBJECTS.keys())) <= 8, f"one font object per size, not one per text: {list(G.FONT_OBJECTS.keys())}")
-check(set(page.keys()) == {"session", "gather", "goals", "notes", "day", "prices", "families", "history"}, f"pages: {list(page.keys())}")
+check(set(page.keys()) == {"session", "gather", "goals", "notes", "day", "stats", "errands", "prices", "families", "history"}, f"pages: {list(page.keys())}")
 controls = {c.setting: c for c in page["session"].controls.values()}
 toggle = controls[L.OPT_TOGGLE]
 check(toggle.word.text == L.BTN_START, "the session page: start")
@@ -1735,8 +1785,17 @@ def soft(name, cursor=None, guid="GameObject-0-1-2-3-1731-1", object=True, quest
     G.Fire("PLAYER_SOFT_INTERACT_CHANGED", None, guid)
 
 
+def glowf_texs(name):
+    return [t for t in G.TEXTS.values() if isinstance(t.tex, str) and t.tex.endswith(name)]
+
+
 def glowf_tex(name):
-    return [t for t in G.TEXTS.values() if isinstance(t.tex, str) and t.tex.endswith(name)][0]
+    return glowf_texs(name)[0]
+
+
+def glow_alpha(name):
+    # each light is drawn twice, added and laid as a tint: what it gives is the two together
+    return sum(G.rawget(t, "alpha") or 0 for t in glowf_texs(name))
 
 
 def colour():
@@ -1771,7 +1830,7 @@ check(list(G.SOUNDKIT_PLAYED.values()) == [3175], "no second ping for the same h
 soft("Mithril Deposit", "UnableMine", guid="GameObject-0-1-2-3-2040-3")
 check(glowf.shown and colour() == (0.55, 0.55, 0.55) and ns.glowNow.unable and list(G.SOUNDKIT_PLAYED.values()) == [3175],
       "a vein above your skill: grey, no ping")
-check(ns.GlowStatus() == G.string.format(L.GLOW_NOW, "Mithril Deposit", G.string.format(L.GLOW_UNABLE, L.GLOW_KIND.ore)), ns.GlowStatus())
+check(ns.GlowStatus() == G.string.format(L.GLOW_NOW, "Mithril Deposit", G.string.format(L.GLOW_NEEDS, L.GLOW_KIND.ore, 175)), ns.GlowStatus())
 gdb.unable = False
 ns.GlowEvaluate()
 check(not glowf.shown, "or not at all, if you'd rather")
@@ -1782,11 +1841,11 @@ for name in ("Battered Chest", "Cofre maltrecho", "Solid Chest"):
 soft("Waterlogged Envelope", "Interact", guid="GameObject-0-1-2-3-9-4", quest=True)
 check(glowf.shown and ns.glowNow.kind == "quest" and colour() == (0.35, 0.8, 1), "what a quest of yours wants: blue")
 soft("Mailbox", "Interact", guid="GameObject-0-1-2-3-9-5")
-check(not glowf.shown, "a mailbox: not lit, unless you want everything")
-gdb.other = True
-ns.GlowEvaluate()
-check(glowf.shown and ns.glowNow.kind == "other", "with 'anything else'")
+check(glowf.shown and ns.glowNow.kind == "other" and colour() == (0.75, 0.45, 1),
+      "anything else you can use (a mailbox, the object in the sand): lit by default, in violet")
 gdb.other = False
+ns.GlowEvaluate()
+check(not glowf.shown, "unless you'd only have veins, herbs, chests and quest objects")
 soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1617-6")
 gdb.herb = False
 ns.GlowEvaluate()
@@ -1847,11 +1906,17 @@ for want in ("ring", "beam", "halo"):
     glowf.scripts.OnUpdate(glowf, 0.1)
     check(gdb.style == want and glowf_tex("glow_ring").shown == (want == "ring") and glowf_tex("glow_beam").shown == (want == "beam")
           and glowf_tex("glow_halo").shown, f"the light: {want}")
-check(gdb.alpha == 30 and 0 < glowf_tex("glow_halo").alpha <= 0.3, f"light by default: {glowf_tex('glow_halo').alpha}")
+    check(all(len(glowf_texs(n)) == 2 and [t.blend for t in glowf_texs(n)] == ["ADD", "BLEND"]
+              and glowf_texs(n)[0].shown == glowf_texs(n)[1].shown
+              and G.rawget(glowf_texs(n)[0], "alpha") == G.rawget(glowf_texs(n)[1], "alpha")
+              and tuple(glowf_texs(n)[0].color.values()) == tuple(glowf_texs(n)[1].color.values())
+              for n in ("glow_halo", "glow_ring", "glow_beam")),
+          f"{want}: half the light added (dark ground), half laid as a tint (sand, snow)")
+check(gdb.alpha == 30 and 0 < glow_alpha("glow_halo") <= 0.3, f"light by default: {glow_alpha('glow_halo')}")
 opacity = gcontrols[L.OPT_GLOW_ALPHA]
 opacity.scripts.OnValueChanged(opacity, 100)
 glowf.scripts.OnUpdate(glowf, 0.1)
-check(gdb.alpha == 100 and glowf_tex("glow_halo").alpha > 0.6, "brighter, if you want it")
+check(gdb.alpha == 100 and glow_alpha("glow_halo") > 0.6, "brighter, if you want it")
 opacity.scripts.OnValueChanged(opacity, 30)
 status = [c for c in page["gather"].controls.values() if c.setting == "status"][1]
 status.Refresh()
@@ -1900,6 +1965,600 @@ out = slash(word("button", "boton"))
 check(db.minimapButton.hide and not button.shown, "the minimap button can be hidden")
 slash("button")
 check(button.shown, "and shown")
+
+# ---------------------------------------------------------------- 1.4.0: skill-ups and valuable things in the glow
+gdb.enabled = True
+ns.UpdateGlow()
+S.softPlate = plate
+MINING, HERBALISM = word("Mining", "Minería"), word("Herbalism", "Herboristería")
+S.skills = lua.table_from([lua.table_from([MINING, 140, 0, 150])])
+ns.ForgetRanks()
+check(gdb.colours == "skill" and gdb.rich == 3 and gdb.richSound, "veins and herbs coloured by skill-ups, valuable from 3 gold, by default")
+soft("Copper Vein", "Mine", guid="GameObject-0-1-2-3-1731-31")
+check(glowf.shown and ns.glowNow.skill == "grey" and colour() == (0.5, 0.5, 0.5), "Mining 140 and a copper vein: grey, no more skill-ups")
+check(ns.GlowStatus() == G.string.format(L.GLOW_NOW, "Copper Vein", L.GLOW_KIND.ore + ", " + L.GLOW_SKILL.grey), ns.GlowStatus())
+soft("Iron Deposit", "Mine", guid="GameObject-0-1-2-3-1735-32")
+check(ns.glowNow.skill == "orange" and colour() == (1, 0.5, 0.25), "an iron deposit (125): orange, a sure skill-up")
+soft("Mithril Deposit", "Mine", guid="GameObject-0-1-2-3-2040-33")
+check(ns.glowNow.unable and ns.glowNow.skill == "red" and colour() == (1, 0.25, 0.2),
+      "mithril (175) at 140: red, even when the cursor doesn't say so")
+S.skills[1][2], S.skills[1][3] = 170, 5
+ns.ForgetRanks()
+ns.GlowEvaluate()
+check(not ns.glowNow.unable and ns.glowNow.skill == "orange", "170 and 5 more from your gear: you can, a sure skill-up")
+G.Fire("CHAT_MSG_SKILL", G.string.format(G.SKILL_RANK_UP, MINING, 230))
+ns.GlowEvaluate()
+check(ns.glowNow.skill == "green", "a skill-up said in the chat moves the colour: 230 (and 5) on mithril, green")
+gdb.colours = "kind"
+ns.GlowEvaluate()
+check(ns.glowNow.skill is None and colour() == (1, 0.55, 0.15), "coloured by what they are: orange for a vein")
+gdb.colours = "skill"
+S.skills[1][2] = 300
+ns.ForgetRanks()
+ns.GlowEvaluate()
+check(ns.glowNow.skill is None and colour() == (1, 0.55, 0.15), "at 300 there's nothing left to learn: by what it is")
+soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1618-34")
+check(ns.glowNow.skill is None and colour() == (0.3, 1, 0.35), "no Herbalism: a herb by what it is")
+S.skills = lua.table_from([lua.table_from([HERBALISM, 300, 0, 300])])
+ns.ForgetRanks()
+G.SOUNDKIT_PLAYED = lua.table()
+soft("Black Lotus", "GatherHerbs", guid="GameObject-0-1-2-3-176589-35")
+check(ns.glowNow.rich == 600000 and glowf_tex("glow_ring").shown, "a Black Lotus worth 60 gold: more light, with rings")
+check(list(G.SOUNDKIT_PLAYED.values()) == [8959], "and a sound of its own")
+glowf.scripts.OnUpdate(glowf, 0.1)
+check(glow_alpha("glow_halo") > 0.3, f"brighter than the usual 30%: {glow_alpha('glow_halo')}")
+check(ns.GlowStatus().endswith(G.string.format(L.GLOW_WORTH, M(600000, True)) + ")"), ns.GlowStatus())
+gdb.rich = 0
+ns.GlowEvaluate()
+check(ns.glowNow.rich is None and not glowf_tex("glow_ring").shown, "valuable from 0 gold: never")
+gdb.rich = 3
+db.watch[2447] = True
+soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1618-36")
+check(ns.glowNow.rich is not None, "a herb that gives an item you're told of: valuable too")
+db.watch[2447] = None
+gdb.enabled = False
+ns.UpdateGlow()
+S.soft = None
+S.units["softinteract"] = None
+S.skills = lua.table()
+ns.ForgetRanks()
+
+# ---------------------------------------------------------------- 1.4.0: the map of the nodes you've gathered
+check(db.nodeMap.world and db.nodeMap.minimap and db.nodeMap.route and db.nodeMap.recent == 10, "the map of your nodes, on by default")
+check(ns.NodeCount()[0] > 0, "the gathering earlier was noted already")
+ns.ClearNodes()
+S.now = S.now + 10
+S.px, S.py = 0.5, 0.5
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2575)
+S.lootGUID = "GameObject-0-1-2-3-1731-40"
+G.Fire("LOOT_OPENED")
+G.Fire("LOOT_CLOSED")
+nodes = db.nodes[1429]
+check(nodes is not None and len(nodes) == 1 and nodes[1].kind == "ore" and nodes[1].id == 1731 and nodes[1].x == 0.5 and nodes[1].n == 1,
+      "a copper vein mined: noted where you stood, with its id")
+G.RunTimers()
+check(len(nodes) == 1, "its loot window said which: nothing more a moment later")
+S.now = S.now + 10
+S.px = 0.502
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2575)
+G.Fire("LOOT_OPENED")
+G.Fire("LOOT_CLOSED")
+check(len(nodes) == 1 and nodes[1].n == 2, "mined again from a step away: the same vein")
+S.now = S.now + 10
+S.px = 0.51
+S.lootGUID = None
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2366)
+G.RunTimers()
+check(len(nodes) == 2 and nodes[2].kind == "herb" and nodes[2].id is None, "a herb with no loot window: noted a moment after, without its id")
+S.now = S.now + 10
+S.cvars.rotateMinimap = "0"
+S.px, S.py = 0.49, 0.5
+
+
+def mini_pins():
+    return [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.Minimap)]
+
+
+n = ns.DrawMinimapNodes()
+pins = mini_pins()
+vein = [f for f in pins if f.node.kind == "ore"]
+check(n == 2 and len(vein) == 1 and abs(vein[0].point[4] - 9) < 1e-6 and abs(vein[0].point[5]) < 1e-6,
+      f"on the minimap: the vein 30 yards east of you, 9 pixels to the right ({vein[0].point[4] if vein else None})")
+check(vein[0].ago.text == G.string.format(L.NODE_AGO, 0) and vein[0].hollow and vein[0].ring.shown and not vein[0].icon.shown
+      and vein[0].alpha == 1 and not vein[0].mouse,
+      "emptied just now: on the minimap a hollow ring with its minutes, so the game's dot shows through (and its tooltip)")
+S.epoch = S.epoch + 11 * 60
+ns.DrawMinimapNodes()
+check(vein[0].alpha == 1 and not vein[0].ago.shown and vein[0].icon.shown and not vein[0].ring.shown and vein[0].mouse,
+      "11 minutes later: its icon in colour again")
+S.cvars.rotateMinimap = "1"
+S.facing = math.pi / 2
+ns.DrawMinimapNodes()
+check(abs(vein[0].point[4]) < 1e-6 and abs(vein[0].point[5] + 9) < 1e-6, "a rotating minimap, facing west: the vein to the east is behind you")
+S.cvars.rotateMinimap, S.facing = "0", 0
+S.px = 0.2
+check(ns.DrawMinimapNodes() == 0, "900 yards away: not on the minimap")
+S.px = 0.49
+S.addons = lua.table_from({"GatherMate2": True})
+check(ns.DrawMinimapNodes() == 0, "with GatherMate2 the known ones are its to draw")
+nodes[1].last = S.epoch
+check(ns.DrawMinimapNodes() == 1, "the ones you emptied lately, FarmGod's")
+S.addons = None
+
+
+def vein_pin():
+    ns.DrawMinimapNodes()
+    return [f for f in mini_pins() if f.node.kind == "ore"][0]
+
+
+check(vein_pin().ago.shown, "emptied just now: in grey")
+S.epoch = S.epoch + 5
+G.Fire("SHARD_TRANSFER")
+check(vein_pin().alpha == 1 and not vein_pin().ago.shown, "Forever moves you to another layer: there it's full, in colour")
+S.epoch = S.epoch + 60
+nodes[1].last = S.epoch
+check(vein_pin().ago.shown, "emptied on the new layer: in grey again")
+S.epoch = S.epoch + 5
+G.Fire("PLAYER_ENTERING_WORLD", False, True)
+check(vein_pin().ago.shown, "a /reload keeps you on your layer: still grey")
+G.Fire("PLAYER_ENTERING_WORLD", True, False)
+check(not vein_pin().ago.shown, "a login can put you on any layer: in colour")
+S.epoch = S.epoch + 5
+nodes[1].last = S.epoch
+S.epoch = S.epoch + 5
+slash(word("layer", "capa"))
+check(not vein_pin().ago.shown, "/farmgod layer does it by hand too")
+nodes[1].last = S.epoch
+S.px = 0.495
+S.epoch = S.epoch + 3
+soft("Copper Vein", "Mine")
+check(vein_pin().hollow, "a vein mined a moment ago, still in front of you: still emptied (a vein can be mined again)")
+S.epoch = S.epoch + 240
+soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1618-5")
+check(vein_pin().hollow, "a herb in front of you: the vein stays emptied")
+S.px = 0.47
+soft("Copper Vein", "Mine")
+check(vein_pin().hollow, "a full vein 60 yards from where you mined: another one")
+S.px = 0.495
+soft("Copper Vein", "Mine", guid="GameObject-0-1-2-3-1731-41")
+check(not vein_pin().hollow and vein_pin().icon.shown and not vein_pin().ago.shown,
+      "a full vein in front of you where you emptied one 4 minutes ago: it grew back, in colour")
+S.epoch = S.epoch + 1
+nodes[1].last = S.epoch
+check(vein_pin().hollow, "mined again: emptied again")
+S.soft = None
+S.units["softinteract"] = None
+S.px = 0.49
+G.WorldMapFrame.shown = True
+ns.DrawWorldNodes()
+wpins = [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.WORLD_CANVAS)]
+check(len(wpins) == 2 and any(abs(f.point[4] - 500) < 1e-6 and abs(f.point[5] + 300) < 1e-6 for f in wpins),
+      "on the world map, where they are")
+G.WorldMapFrame.shown = False
+S.mapID = 1430
+for x, y in [(0.1, 0.1), (0.9, 0.9), (0.9, 0.1), (0.1, 0.9), (0.5, 0.1)]:
+    S.px, S.py = x, y
+    ns.NoteNode("ore", 1731)
+order = ns.NodeRoute(1430)
+pts = [(order[i].x, order[i].y) for i in range(1, len(order) + 1)]
+across = any(abs(a[0] - b[0]) > 0.5 and abs(a[1] - b[1]) > 0.5 for a, b in zip(pts, pts[1:] + pts[:1]))
+check(len(pts) == 5 and not across, f"the route goes round them, never across: {pts}")
+out = slash(word("nodes", "nodos"))
+check(out == [L.PREFIX + G.string.format(L.NODES_COUNT, 7, 2)], f"/farmgod nodes: {out}")
+ns.ToggleOptions("gather")
+gcontrols = {c.setting: c for c in page["gather"].controls.values()}
+status = [c for c in page["gather"].controls.values() if c.setting == "status"][2]
+status.Refresh()
+check(status.text.text == G.string.format(L.NODES_STATUS, 7, 2), status.text.text)
+clear = gcontrols[L.OPT_NODES_CLEAR]
+clear.scripts.OnClick(clear)
+check(G.POPUP == "FARMGOD_CLEAR_NODES", "forgetting them asks first")
+G.StaticPopupDialogs.FARMGOD_CLEAR_NODES.OnAccept()
+check(ns.NodeCount()[0] == 0 and db.nodes[1429] is None, "and forgets them")
+win.Hide(win)
+S.mapID, S.px, S.py = 1429, 0.5, 0.5
+
+# ---------------------------------------------------------------- 1.4.0: where the gold comes from
+slash(word("stop", "terminar"))
+ns.ClearHistory()
+S.now = S.now + 10
+S.zone = "Elwynn Forest"
+before_target = S.units["target"]
+S.units["target"] = lua.table_from(["Diseased Wolf"])
+S.guids = lua.table_from({"target": "Creature-0-1-2-3-299-77"})
+S.lootGUID = "Creature-0-1-2-3-299-77"
+G.Fire("LOOT_OPENED")
+loot(7073, 2)
+money_loot(0, 5, 0)
+G.Fire("LOOT_CLOSED")
+s = cur()
+wolf = s.npcs[299]
+check(wolf is not None and wolf.n == 1 and wolf.name == "Diseased Wolf" and wolf["items"][7073] == 2 and wolf.money == 500,
+      "a wolf looted: its loot and gold go to it, by name")
+check(s.sources.mob["items"][7073] == 2 and s.zones["Elwynn Forest"].money == 500, "and to mobs, and to Elwynn Forest")
+G.Fire("LOOT_OPENED")
+check(s.npcs[299].n == 1, "opening the same body again isn't another wolf")
+G.Fire("LOOT_CLOSED")
+# In a fight Forever can hide your target's GUID: it can't even be compared (2 Dec 2026, an error)
+S.guids = lua.table_from({"target": G.SECRET})
+S.lootGUID = "Creature-0-1-2-3-300-78"
+G.Fire("LOOT_OPENED")
+G.Fire("LOOT_CLOSED")
+check(s.npcs[300] is not None and s.npcs[300].n == 1 and s.npcs[300].name is None, "a hidden target: the mob counts, without its name")
+S.guids = lua.table_from({"target": "Creature-0-1-2-3-299-77"})
+S.now = S.now + 10
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2575)
+S.lootGUID = "GameObject-0-1-2-3-1731-41"
+G.Fire("LOOT_OPENED")
+loot(2770, 4)
+G.Fire("LOOT_CLOSED")
+check(s.sources.mining["items"][2770] == 4 and s.zones["Elwynn Forest"]["items"][2770] == 4, "ore from a vein: mining")
+S.now = S.now + 10
+loot(2589, 3)
+check(s.sources.other["items"][2589] == 3, "loot with no window open: other")
+S.now = S.now + 1800
+ns.StatsFlush()
+elwynn = s.zones["Elwynn Forest"].secs
+check(abs(elwynn - ns.Elapsed(s)) < 1e-6, f"the time so far, in Elwynn Forest: {elwynn}")
+S.zone = "Westfall"
+G.Fire("ZONE_CHANGED_NEW_AREA")
+S.now = S.now + 600
+loot(2770, 6)
+ns.StatsFlush()
+check(abs(s.zones["Westfall"].secs - 600) < 1e-6 and s.zones["Elwynn Forest"].secs == elwynn, "10 minutes in Westfall: its own time")
+summary = ns.StatsSummary()
+ore_each, fang_each = value(2770, "ore")[0], value(7073, "junk")[0]
+zones = {z.name: z for z in summary.zones.values()}
+check(zones["Westfall"].value == 6 * ore_each and ns.PerHour(zones["Westfall"].value, zones["Westfall"].secs) == 36 * ore_each,
+      "Westfall: 6 Copper Ore in 10 minutes, and so an hour")
+sources = {x.kind: x for x in summary.sources.values()}
+check(sources["mining"].value == 4 * ore_each and sources["mining"].count == 1 and sources["mob"].value == 500 + 2 * fang_each
+      and sources["mob"].count == 2, "by source: mining for one vein, mobs for two mobs")
+mobs = list(summary.mobs.values())
+check(len(mobs) == 2 and mobs[0].name == "Diseased Wolf" and mobs[0].value == 500 + 2 * fang_each and mobs[0].n == 1
+      and mobs[1].npc == 300 and mobs[1].value == 0, "by mob: the wolf first, the one with nothing after")
+ns.ToggleOptions("stats")
+block = [c for c in page["stats"].controls.values() if c.setting == "stats report"][0]
+lefts = [r.left.text for r in block.rows.values() if r.shown]
+check(any(t and t.startswith("Westfall") for t in lefts) and any(t and t.startswith("Diseased Wolf") for t in lefts)
+      and L.SEC_STATS_SOURCES in lefts, f"the Earnings tab lists them: {lefts[:6]}")
+win.Hide(win)
+s.mark = None
+ns.StatsFlush()
+check(s.mark == ns.Elapsed(s) and s.zones["Westfall"].secs == 600, "a session from before 1.4.0: its time so far isn't given to any zone")
+S.units["target"] = before_target
+S.guids = None
+
+# ---------------------------------------------------------------- 1.4.0: bags
+S.free = lua.table_from({0: 10, 1: 6, 2: 4})
+S.family = lua.table_from({2: 8})
+check(ns.FreeSlots() == 16, "free slots in bags for anything: a herb bag doesn't count")
+text, _ = ns.BagsLine()
+check(text == G.string.format(L.BAGS_FREE, 16), text)
+S.now = S.now + 300
+S.free[0] = 6
+text, _ = ns.BagsLine()
+check(text == G.string.format(L.BAGS_FULL_IN, 12, "15:00"), f"4 slots in 5 minutes: full in 15 ({text})")
+ns.UpdateTracker()
+check(any(t.text == text and t.shown for t in G.TEXTS.values()), "at the foot of the session window")
+S.free, S.family = lua.table_from({0: 4}), None
+printed.clear()
+G.Fire("BAG_UPDATE_DELAYED")
+low = L.PREFIX + G.string.format(L.BAGS_LOW_WARN, 4)
+check(printed.count(low) == 1, "4 slots left: said")
+S.free[0] = 3
+G.Fire("BAG_UPDATE_DELAYED")
+check(printed.count(low) == 1 and len([p for p in printed if p.startswith(L.PREFIX)]) == 1, "3 left: not again")
+S.free[0] = 0
+G.Fire("BAG_UPDATE_DELAYED")
+check(L.PREFIX + L.BAGS_FULL_WARN in printed, "full: said")
+text, colour_ = ns.BagsLine()
+check(text == L.BAGS_NONE and tuple(colour_.values()) == (1, 0.4, 0.35), "and in red at the foot")
+S.free[0] = 10
+G.Fire("BAG_UPDATE_DELAYED")
+S.free[0] = 2
+printed.clear()
+G.Fire("BAG_UPDATE_DELAYED")
+check(printed.count(L.PREFIX + G.string.format(L.BAGS_LOW_WARN, 2)) == 1, "emptied and filling again: said again")
+S.free = lua.table_from({0: 20})
+
+# ---------------------------------------------------------------- 1.4.0: selling the greys
+S.bags[0] = lua.table(7073, 2770, 7073)
+S.stacks = lua.table_from({"0:1": 3})
+G.Fire("MERCHANT_SHOW")
+sell = G.NAMED["FarmGodSellButton"]
+check(sell is not None and sell.shown and sell.text == G.string.format(L.SELL_BUTTON, M(24, True)), f"a button by the merchant: {sell.text if sell else None}")
+G.USED = lua.table()
+printed.clear()
+sell.scripts.OnClick(sell)
+for _ in range(4):
+    G.RunTickers()
+check(list(G.USED.values()) == ["0:1", "0:3"], f"the two stacks of grey fangs sold, one at a time: {list(G.USED.values())}")
+check(L.PREFIX + G.string.format(L.SOLD, 2, M(24)) in printed, "and it says for how much")
+G.USED = lua.table()
+sell.scripts.OnClick(sell)
+G.Fire("MERCHANT_CLOSED")
+for _ in range(3):
+    G.RunTickers()
+check(len(G.USED) == 0 and not sell.shown, "the merchant closed: it stops, the button goes")
+db.vendor.autoSell = True
+G.Fire("MERCHANT_SHOW")
+for _ in range(4):
+    G.RunTickers()
+check(list(G.USED.values()) == ["0:1", "0:3"], "sold by themselves when you open a merchant, if you want")
+G.Fire("MERCHANT_CLOSED")
+db.vendor.autoSell = False
+S.bags[0], S.stacks = None, None
+
+# ---------------------------------------------------------------- 1.4.0: to the bank character
+S.bags[0] = lua.table(2770, 2447, 15001, 7073)
+G.Fire("MAIL_SHOW")
+mailb = G.NAMED["FarmGodMailButton"]
+check(mailb is not None and mailb.shown and mailb.text == L.MAIL_BUTTON_NONE, "a button by the mailbox, asking for your bank character")
+printed.clear()
+mailb.scripts.OnClick(mailb)
+check(printed == [L.PREFIX + L.MAIL_NO_TO] and win.shown and win.page == "errands", "no bank character yet: it says so and opens the tab")
+win.Hide(win)
+db.mail.to = "Banker"
+ns.UpdateMailButton()
+check(mailb.text == G.string.format(L.MAIL_BUTTON, "Banker", 2), f"the ore and the herb; not the bound ring, not the grey: {mailb.text}")
+G.MAIL = lua.table()
+mailb.scripts.OnClick(mailb)
+check(list(G.MAIL.values()) == ["clear", "attach 1 0:1", "attach 2 0:2", "send Banker FarmGod"], f"one letter: {list(G.MAIL.values())}")
+printed.clear()
+G.Fire("MAIL_SEND_SUCCESS")
+check(printed == [L.PREFIX + G.string.format(L.MAIL_SENT, 2, "Banker")], f"sent: {printed}")
+S.bags[0] = lua.table(*([2770] * 14))
+G.MAIL = lua.table()
+mailb.scripts.OnClick(mailb)
+printed.clear()
+G.Fire("MAIL_SEND_SUCCESS")
+check(len([m for m in G.MAIL.values() if m.startswith("attach")]) == 12 and printed == [L.PREFIX + G.string.format(L.MAIL_SENT_MORE, 12, "Banker", 2)],
+      "14 stacks: 12 in a letter, 2 for the next click")
+before_player = S.units["player"]
+S.units["player"] = lua.table_from(["Banker"])
+printed.clear()
+mailb.scripts.OnClick(mailb)
+check(printed == [L.PREFIX + L.MAIL_SELF], "the bank character is you: no")
+S.units["player"] = before_player
+G.Fire("MAIL_CLOSED")
+check(not mailb.shown, "the mailbox closed: the button goes")
+ns.ToggleOptions("errands")
+econtrols = {c.setting: c for c in page["errands"].controls.values()}
+to = econtrols[L.OPT_MAIL_TO]
+to.SetText(to, "Alt")
+to.scripts.OnEnterPressed(to)
+check(db.mail.to == "Alt", "the bank character written in the tab")
+db.mail.to = ""
+S.bags[0] = None
+
+# ---------------------------------------------------------------- 1.4.0: sharing the session
+check(ns.PlainMoney(123456) == G.string.format(L.SHARE_GOLD_SILVER, 12, 34) and ns.PlainMoney(1500000) == G.string.format(L.SHARE_GOLD, 150)
+      and ns.PlainMoney(345) == G.string.format(L.SHARE_SILVER, 3, 45), "money for the chat, without pictures")
+G.CHAT = lua.table()
+S.guild = True
+slash(word("share", "compartir"))
+said = G.CHAT[1]
+check(said is not None and said[2] == "GUILD" and said[1] == ns.ShareText() and len(said[1]) <= 255, f"in the guild: {said[1] if said else None}")
+check("[Copper Ore]" in said[1] and L.SHARE_BEST in said[1] and G.string.format(L.SHARE_KILLS, 2) in said[1], "its best loot as links, and the kills")
+slash(word("share say", "compartir decir"))
+check(G.CHAT[2][2] == "SAY", "or aloud")
+S.guild = False
+out = slash(word("share", "compartir"))
+check(out == [L.PREFIX + L.SHARE_NOWHERE] and len(G.CHAT) == 2, "no group or guild: nowhere to say it")
+S.group = True
+ns.ToggleOptions("session")
+scontrols = {c.setting: c for c in page["session"].controls.values()}
+share_row = scontrols[L.OPT_SHARE]
+share_row.scripts.OnClick(share_row)
+check(G.CHAT[3][2] == "PARTY", "from the Session tab, to your group")
+S.group = False
+win.Hide(win)
+
+# ---------------------------------------------------------------- 1.4.0: items you're told of
+crystal = G.Link(12363)
+out = slash(word("alert ", "aviso ") + crystal)
+check(out == [L.PREFIX + G.string.format(L.WATCH_ON, crystal)] and ns.Watched(12363), "/farmgod alert [Arcane Crystal]")
+G.SOUNDKIT_PLAYED = lua.table()
+G.CENTER = lua.table()
+printed.clear()
+loot(12363)
+check(L.PREFIX + G.string.format(L.WATCH_LOOTED, crystal, 1) in printed and list(G.SOUNDKIT_PLAYED.values()) == [8959],
+      "it drops: said, with a sound")
+centre = G.CENTER[len(G.CENTER)]
+check(centre[1] == G.string.format(L.WATCH_CENTER, "Arcane Crystal", 1) and centre[2] == 0.75, "and in the middle of the screen, in purple")
+out = slash(word("alert", "aviso"))
+check(out == [L.PREFIX + L.WATCH_TITLE, "  " + crystal], f"the list: {out}")
+ns.ToggleOptions("errands")
+econtrols = {c.setting: c for c in page["errands"].controls.values()}
+wed = econtrols["watch editor"]
+wed.item.SetText(wed.item, "Black Lotus")
+wed.add.scripts.OnClick(wed.add)
+wlist = econtrols["watch list"]
+shown_lines = [ln for ln in wlist.lines.values() if ln.shown]
+check(ns.Watched(13468) and len(shown_lines) == 2, "one more from the tab, by its name: two in the list")
+line = [ln for ln in shown_lines if ln.one.id == 13468][0]
+line.remove.scripts.OnClick(line.remove)
+check(not ns.Watched(13468) and len([ln for ln in wlist.lines.values() if ln.shown]) == 1, "× takes it off")
+win.Hide(win)
+out = slash(word("alert ", "aviso ") + crystal)
+check(out == [L.PREFIX + G.string.format(L.WATCH_OFF, crystal)] and not ns.Watched(12363), "the same command again: no more")
+
+# ---------------------------------------------------------------- 1.4.0: the HUD's compass turns the right way
+S.cvars.rotateMinimap = "1"
+S.facing = math.pi / 2
+ns.ToggleHud(True)
+hudf.scripts.OnUpdate(hudf)
+north = [t for t in G.TEXTS.values() if t.text == L.COMPASS.N and G.rawget(t, "points") and len(G.rawget(t, "points")) > 0
+         and G.Same(G.rawget(t, "points")[1][2], G.Minimap)][0]
+check(north.points[1][4] > 1 and abs(north.points[1][5]) < 1e-6, "facing west, north is on your right")
+ns.ToggleHud(False)
+S.cvars.rotateMinimap, S.facing = "0", 0
+slash(word("stop", "terminar"))
+S.zone = "Elwynn Forest"
+
+# ---------------------------------------------------------------- 1.4.0: one bag in the game's menu bar
+# Forever's micro menu and bag bar (Blizzard_MicroMenu and Blizzard_MainMenuBarBagButtons, "camelot"): the
+# bag bar has no arrow to fold it (hideExpandToggle)
+lua.execute('''
+MicroMenuContainer = CreateFrame("Frame", "MicroMenuContainer", UIParent)
+MicroMenu = CreateFrame("Frame", "MicroMenu", MicroMenuContainer)
+MicroMenu.isHorizontal, MicroMenu.layoutFramesGoingRight, MicroMenu.layoutFramesGoingUp = true, true, false
+MicroMenu.BorderArt = MicroMenu:CreateTexture()
+MicroMenu.BorderArt:SetPoint("TOPLEFT", -8, 8)
+MicroMenu.BorderArt:SetPoint("BOTTOMRIGHT", 8, -8)
+function MicroMenu:Layout() MENU_LAYOUTS = (MENU_LAYOUTS or 0) + 1 end
+for i, name in ipairs({ "CharacterMicroButton", "QuestLogMicroButton", "MainMenuMicroButton", "StoreMicroButton" }) do
+  _G[name] = CreateFrame("Button", name, MicroMenu)
+  _G[name].layoutIndex = i
+end
+StoreMicroButton:Hide() -- one the game leaves out
+OverrideActionBar = CreateFrame("Frame", "OverrideActionBar", UIParent)
+Enum.BagsDirection = { Left = 0, Right = 1, Up = 0, Down = 1 }
+BagsBar = CreateFrame("Frame", "BagsBar", UIParent)
+BagsBar.isHorizontal, BagsBar.direction, BagsBar.bagPadding, BagsBar.hideExpandToggle = true, 0, 2, true
+MainMenuBarBackpackButton = CreateFrame("ItemButton", "MainMenuBarBackpackButton", BagsBar)
+BagSlotCluster = CreateFrame("Frame", "BagSlotCluster", BagsBar)
+for _, name in ipairs({ "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot", "CharacterReagentBag0Slot" }) do
+  _G[name] = CreateFrame("ItemButton", name, BagSlotCluster)
+end
+CharacterReagentBag0Slot:Hide() -- no reagent bag in the classic game
+KeyRingButton = CreateFrame("ItemButton", "KeyRingButton", BagsBar)
+for _, b in ipairs({ MainMenuBarBackpackButton, CharacterBag0Slot, CharacterBag1Slot, CharacterBag2Slot, CharacterBag3Slot,
+  CharacterReagentBag0Slot, KeyRingButton }) do b.width, b.height = 45, 45 end
+KeyRingButton.width = 33
+local instant = C_Item.GetItemInfoInstant
+C_Item.GetItemInfoInstant = function(id)
+  if id == 4500 then return 4500, "Container", "Bag", "INVTYPE_BAG" end
+  if id == 2662 then return 2662, "Quiver", "Quiver", "INVTYPE_QUIVER" end
+  return instant(id)
+end
+''')
+bag, bags_bar, menu = G.MainMenuBarBackpackButton, G.BagsBar, G.MicroMenu
+slots = [G.CharacterBag0Slot, G.CharacterBag1Slot, G.CharacterBag2Slot, G.CharacterBag3Slot]
+key_ring, cluster, art = G.KeyRingButton, G.BagSlotCluster, G.MicroMenu.BorderArt
+
+
+def at(frame, point, rel, rel_point, x=0, y=0):
+    p = frame.point
+    return (p is not None and p[1] == point and G.Same(p[2], rel) and p[3] == rel_point
+            and abs((p[4] or 0) - x) < 1e-6 and abs((p[5] or 0) - y) < 1e-6)
+
+
+def corners():
+    pts = {p[1]: (p[4], p[5]) for p in art.points.values()}
+    return pts.get("TOPLEFT"), pts.get("BOTTOMRIGHT")
+
+
+check(ns.defaults.bags.menu is False and not ns.MenuBagActive(), "one bag in the menu: off by default (it changes everyone's bars)")
+G.Fire("PLAYER_LOGIN")
+check(G.Same(bag.parent, bags_bar) and ns.MenuBagStatus() == L.MENUBAG_STATE_OFF, "off: the game's bag bar as it is")
+check(any(word("/farmgod bag ", "/farmgod bolsa ") in line for line in L.HELP.values()), "/farmgod help tells of it")
+layouts = G.MENU_LAYOUTS
+out = slash(word("bag", "bolsa"))
+holder = G.NAMED.FarmGodMenuBag
+flyout = G.NAMED.FarmGodMenuBagFlyout
+check(out == [L.PREFIX + L.MENUBAG_ON] and ns.db.bags.menu is True and ns.MenuBagActive(), "/farmgod bag: on, and it says so")
+check(G.Same(holder.parent, menu) and at(holder, "LEFT", G.MainMenuMicroButton, "RIGHT", 1, 0) and holder.shown,
+      "its place is in the menu, after its last shown button")
+check(G.Same(bag.parent, holder) and at(bag, "CENTER", holder, "CENTER") and abs(bag.scale - 0.8) < 1e-6,
+      "the game's own backpack goes there, the size of the menu's buttons")
+check(not G.Same(bags_bar.parent, G.UIParent) and not bags_bar.parent.shown, "the bag bar goes away")
+check(all(G.Same(s.parent, flyout) for s in slots) and G.Same(key_ring.parent, flyout) and not flyout.shown,
+      "the other bags and the key ring go to a frame of their own, hidden")
+check(corners() == ((-8, 8), (8 + 37, -8)), f"the menu's frame reaches round the bag too {corners()}")
+check(G.MENU_LAYOUTS == layouts and holder.layoutIndex is None and menu.numButtons is None,
+      "nothing of Blizzard's called or written: no Layout(), no AddButton, no layoutIndex")
+check(ns.MenuBagStatus() == L.MENUBAG_STATE_ON, "the options say it's on")
+
+# The mouse on the bag: the other bags come out over it
+lua.execute('''
+function NAMED.FarmGodMenuBag:IsMouseOver() return G.overBag or false end
+function NAMED.FarmGodMenuBagFlyout:IsMouseOver() return G.overFlyout or false end
+''')
+S.overBag = True
+bag.scripts.OnEnter(bag)
+check(flyout.shown and at(slots[0], "RIGHT", flyout, "RIGHT") and at(slots[1], "RIGHT", slots[0], "LEFT", -2, 0)
+      and at(key_ring, "RIGHT", slots[3], "LEFT", -2, 0), "mouse on the bag: the other bags come out, in the bar's order, the hidden one left out")
+check(flyout.width == 4 * 45 + 33 + 4 * 2 and flyout.height == 45 and at(flyout, "BOTTOMLEFT", holder, "TOPLEFT", 0, 10),
+      f"over the bag, as wide as they are ({flyout.width})")
+flyout.scripts.OnUpdate(flyout, 1)
+check(flyout.shown, "they stay while the mouse is on the bag")
+S.overBag, S.overFlyout = False, True
+flyout.scripts.OnUpdate(flyout, 1)
+check(flyout.shown, "or on them")
+S.overFlyout = False
+flyout.scripts.OnUpdate(flyout, 0.3)
+check(flyout.shown, "the mouse gone: still there a moment")
+flyout.scripts.OnUpdate(flyout, 0.2)
+check(not flyout.shown, "and then they go")
+S.cursor = lua.table_from(["item", 2770])
+G.Fire("CURSOR_CHANGED")
+check(not flyout.shown, "ore on the cursor: nothing")
+S.cursor = lua.table_from(["item", 4500])
+G.Fire("CURSOR_CHANGED")
+flyout.scripts.OnUpdate(flyout, 1)
+check(flyout.shown, "a bag on the cursor: the bag slots come out to put it on, and stay")
+S.cursor = None
+G.Fire("CURSOR_CHANGED")
+flyout.scripts.OnUpdate(flyout, 0.5)
+check(not flyout.shown, "put on: they go")
+S.cursor = lua.table_from(["item", 2662])
+G.Fire("CURSOR_CHANGED")
+check(flyout.shown, "a quiver too")
+S.cursor = None
+
+# The game lays its bag bar out again (BagsBar:Layout, from the Edit Mode or an item on the cursor)
+bag.SetPoint(bag, "RIGHT", bags_bar, "RIGHT")
+slots[0].SetPoint(slots[0], "RIGHT", bag, "LEFT", -2, 0)
+check(at(bag, "CENTER", holder, "CENTER"), "the game puts the backpack back on its bar: it comes back to the menu at once")
+G.RunTimers()
+check(at(slots[0], "RIGHT", flyout, "RIGHT"), "and the other bags a moment later")
+flyout.scripts.OnUpdate(flyout, 1)
+
+# The Edit Mode turns the menu or reverses it; a vehicle takes it away
+menu.isHorizontal = False
+menu.Layout(menu)
+check(at(holder, "TOP", G.MainMenuMicroButton, "BOTTOM", 0, -1) and corners() == ((-8, 8), (8, -8 - 41)),
+      "the menu upright: the bag under its last button")
+menu.isHorizontal, menu.layoutFramesGoingRight, menu.layoutFramesGoingUp = True, False, True
+menu.Layout(menu)
+check(at(holder, "RIGHT", G.MainMenuMicroButton, "LEFT", -1, 0) and corners() == ((-8 - 37, 8), (8, -8)),
+      "the order reversed: on its left")
+menu.layoutFramesGoingRight, menu.layoutFramesGoingUp = True, False
+menu.parent = G.OverrideActionBar
+menu.Layout(menu)
+check(not holder.shown and corners() == ((-8, 8), (8, -8)), "in a vehicle the menu goes elsewhere: the bag waits, the frame as it was")
+menu.parent = G.MicroMenuContainer
+menu.Layout(menu)
+check(holder.shown and at(holder, "LEFT", G.MainMenuMicroButton, "RIGHT", 1, 0), "back: so is the bag")
+
+# Off in combat, with the game's frames protected: when the fight is over
+lua.execute('function BagsBar:IsProtected() return true end')
+S.combat = True
+out = slash(word("bag", "bolsa"))
+check(out == [L.PREFIX + L.MENUBAG_WAIT] and ns.MenuBagActive() and ns.MenuBagStatus() == L.MENUBAG_STATE_WAIT,
+      "off in combat: it waits for the fight to end")
+S.combat = False
+G.Fire("PLAYER_REGEN_ENABLED")
+check(not ns.MenuBagActive() and G.Same(bags_bar.parent, G.UIParent) and G.Same(bag.parent, bags_bar) and bag.scale == 1,
+      "the fight over: the bag bar is back, the backpack in it")
+check(all(G.Same(s.parent, cluster) for s in slots) and G.Same(key_ring.parent, bags_bar) and not holder.shown,
+      "and the other bags where they were")
+check(at(bag, "RIGHT", bags_bar, "RIGHT") and at(slots[0], "RIGHT", bag, "LEFT", -2, 0) and at(key_ring, "RIGHT", slots[3], "LEFT", -2, 0)
+      and corners() == ((-8, 8), (8, -8)), "laid out as the game does, and the menu's frame as it was")
+lua.execute('BagsBar.IsProtected = nil')
+
+# Another addon that lays the bars out
+S.addons = lua.table_from({"Bartender4": True})
+out = slash(word("bag", "bolsa"))
+check(out == [L.PREFIX + G.string.format(L.MENUBAG_CLASH, "Bartender4")] and not ns.MenuBagActive()
+      and G.Same(bag.parent, bags_bar), "with Bartender4 the bags are its: FarmGod says so and leaves them")
+S.addons = None
+G.Fire("PLAYER_LOGIN")
+check(ns.MenuBagActive() and G.Same(bag.parent, holder), "it was left on: logging in without Bartender4, the bag goes to the menu")
+ns.SetMenuBag(False, True)
+check(not ns.MenuBagActive() and G.Same(bag.parent, bags_bar), "and off from the options, without a word")
 
 # ---------------------------------------------------------------- Saved by the first reputation version
 old_char = lua.eval('''{ current = { rep = { [47] = 3100 }, repNames = { [47] = "Ironforge" }, items = { [2770] = 3 } },

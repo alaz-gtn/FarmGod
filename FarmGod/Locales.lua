@@ -167,7 +167,7 @@ local L = {
 	OPT_NOTE_MINUTES = "Not again for the same player for (minutes)",
 	OPT_NOTE_NEAR = "List who was seen lately in the session window",
 	OPT_NOTE_NEAR_MINUTES = "For how long (minutes)",
-	OPT_LAYER = "I changed layer: forget who I saw",
+	OPT_LAYER = "I changed layer: forget who I saw and what I emptied",
 	NOTE_ALERT_HINT = "A noted player you see is on your layer: their nameplate, your target or your mouse over them. To see players of your own faction from far away, turn on friendly nameplates (Shift-V). Forever's layer change empties the list by itself; the button is in case it doesn't. In combat Forever may hide names: they count once the fight is over.",
 	SEC_NOTES = "Noted players",
 	NOTES_NONE_HINT = "No notes yet. Click one to change it; × takes it off.",
@@ -191,7 +191,7 @@ local L = {
 	AGO_MIN = "%d min",
 	AGO_HOUR = "%d h",
 	AGO_DAY = "%d d",
-	LAYER_CLEARED = "forgot who was on your last layer.",
+	LAYER_CLEARED = "forgot who was on your last layer and the veins and herbs you emptied there.",
 
 	EVENTS_ALL = "the game has every event FarmGod listens to.",
 	EVENTS_MISSING = "events this client doesn't have (skipped): %s",
@@ -296,7 +296,7 @@ local L = {
 	OPT_GLOW_STYLE = "The light",
 	GLOW_STYLE = { halo = "Halo", ring = "Rings", beam = "Beam" },
 	OPT_GLOW_KIND = { ore = "Ore veins", herb = "Herbs", chest = "Chests", quest = "Quest objects", other = "Anything else you can use" },
-	OPT_GLOW_UNABLE = "In grey what you can't gather yet",
+	OPT_GLOW_UNABLE = "What you can't gather yet (in grey, or red with the skill-up colours)",
 	OPT_GLOW_SOUND = "A sound when a vein, herb or chest lights up",
 	OPT_GLOW_RANGE = "How far (metres)",
 	OPT_GLOW_ARC = "Where",
@@ -328,6 +328,140 @@ local L = {
 	TIP_RIGHT = "Right click: options",
 	TIP_DRAG = "Drag: move this button",
 
+	-- 1.4.0: skill-ups and valuable nodes in the glow
+	SKILL_MINING = "Mining",
+	SKILL_HERBALISM = "Herbalism",
+	GLOW_NEEDS = "%s, needs %d",
+	GLOW_SKILL = { orange = "sure skill-up", yellow = "likely skill-up", green = "a skill-up now and then", grey = "no more skill-ups",
+		red = "not yet" },
+	GLOW_WORTH = "worth %s!",
+	OPT_GLOW_COLOURS = "Colour of veins and herbs",
+	GLOW_COLOURS = { skill = "By the chance of a skill-up", kind = "By what they are" },
+	OPT_GLOW_RICH = "Light up more if its item is worth (gold, 0 never)",
+	OPT_GLOW_RICH_SOUND = "A sound for those",
+
+	-- The map of the nodes you've gathered
+	SEC_NODES = "Map of your nodes",
+	OPT_NODES_WORLD = "The veins and herbs you've gathered on the world map",
+	OPT_NODES_ROUTE = "A route through them on the world map",
+	OPT_NODES_MINIMAP = "On the minimap and the HUD",
+	OPT_NODES_RECENT = "Grey the ones you emptied in the last (minutes, 0 no)",
+	NODES_STATUS = "%d nodes noted, in %d maps.",
+	NODES_GATHERMATE = "GatherMate2 is on: it draws the known ones, FarmGod just the route and the ones you emptied lately.",
+	OPT_NODES_CLEAR = "Forget all the nodes noted",
+	NODES_CLEAR_CONFIRM = "Forget every vein and herb FarmGod has noted, on every map?",
+	NODES_CLEARED = "the nodes noted are forgotten.",
+	NODES_COUNT = "%d nodes noted, in %d maps. /farmgod nodes clear forgets them.",
+	NODES_HINT = "Each vein and herb you gather is noted where you stood, for all your characters. On the world map they come with a route through them (a loop, the nearest next); on the minimap and the HUD the ones around you. The ones you emptied lately show in grey with the minutes since (on the minimap, a ring the game's own dot shows through if one has grown back). Changing layer (or logging in), or seeing it full in front of you, puts them back in colour.",
+	NODE_TIMES = "Gathered %d times",
+	NODE_LAST = "Last time: %s ago",
+	NODE_LAST_NOW = "Last time: just now",
+	NODE_SKILL = "Needs %d",
+	NODE_AGO = "%d'",
+
+	-- Where the gold comes from
+	TAB_STATS = "Earnings",
+	SEC_STATS = "Where the gold comes from",
+	STATS_NONE = "Nothing yet: from 1.4.0 each session notes where its loot came from. Farm a while and it shows here.",
+	STATS_FROM = "From your last %d sessions (from 1.4.0 on), at today's prices.",
+	SEC_STATS_ZONES = "By zone",
+	STATS_HOUR = "%s an hour  ·  %s",
+	SEC_STATS_SOURCES = "By source",
+	STATS_EACH = "%s %s",
+	STATS_UNIT = { mining = "a vein", herb = "a herb", skin = "a skin", fish = "a catch", pick = "a pocket", mob = "a mob", other = "" },
+	SOURCE_KIND = { mining = "Mining", herb = "Herbs", skin = "Skinning", fish = "Fishing", pick = "Pickpocketing", mob = "Mobs",
+		other = "Other (chests, bags...)" },
+	SEC_STATS_MOBS = "Mobs",
+	STATS_NO_MOBS = "No mobs looted yet.",
+	STATS_MOB_ID = "Mob %d",
+	STATS_PER_MOB = "%s a mob  ·  %s",
+	STATS_HINT = "Hover a line for its best loot. Each zone's hour counts only the time the session ran there.",
+
+	-- Bags
+	OPT_BAGS_LINE = "Free bag slots at its foot, and when they'll be full",
+	BAGS_FREE = "Bags: %d free",
+	BAGS_FULL_IN = "Bags: %d free  ·  full in %s",
+	BAGS_NONE = "Bags full!",
+	BAGS_LOW_WARN = "only %d bag slots left.",
+	BAGS_FULL_WARN = "your bags are full: what you loot now stays on the ground.",
+	TAB_ERRANDS = "Bags & alerts",
+	SEC_BAGS = "Bags",
+	OPT_BAGS_WARN = "Warn me with this many slots left (0 never)",
+	OPT_BAGS_SOUND = "With a sound",
+	BAGS_HINT = "When they'll be full is counted at the pace you're filling them this session, once two slots have gone. Bags for one thing only (soul shards, herbs...) don't count.",
+	-- One bag in the game's menu bar (MenuBag.lua)
+	OPT_MENU_BAG = "Just one bag, at the end of the game's menu bar",
+	MENUBAG_STATE_ON = "On: your backpack is at the end of the menu bar.",
+	MENUBAG_STATE_OFF = "Off: the game's bag bar.",
+	MENUBAG_STATE_WAIT = "It changes when the fight is over.",
+	MENUBAG_STATE_NONE = "Your game hasn't got the menu bar FarmGod knows.",
+	MENUBAG_CLASH = "%s lays out your bars, so FarmGod leaves the bags to it.",
+	MENUBAG_ON = "your bags are one, at the end of the menu bar.",
+	MENUBAG_OFF = "the bag bar is back.",
+	MENUBAG_WAIT = "in combat: it changes when the fight is over.",
+	MENUBAG_NONE = "your game hasn't got the menu bar FarmGod knows, so the bags stay as they are.",
+	MENUBAG_HINT = "The bag bar goes and the backpack moves into the game's menu bar. It's the game's own: a click opens it (all your bags with Bagnon or combined bags) and Shift+click opens them all. The other bags and the key ring come out over it while the mouse is on it, or while you carry a bag to put on.",
+
+	-- Selling the greys
+	SEC_VENDOR = "Merchants",
+	OPT_VENDOR_BUTTON = "A button next to the merchant to sell your grey items",
+	OPT_VENDOR_AUTO = "Sell them by themselves when I open a merchant",
+	VENDOR_HINT = "Only grey items a merchant pays for, one at a time. They're in your day's gold as sold to vendors.",
+	SELL_BUTTON = "Sell greys (%s)",
+	SELL_TIP = "%d grey items, worth %s to a merchant.",
+	SOLD = "sold %d grey items for %s.",
+	NO_GREYS = "no grey items to sell.",
+
+	-- To the bank character
+	SEC_MAIL = "Mailbox: to your bank character",
+	OPT_MAIL_TO = "Your bank character",
+	MAIL_TO_PLACEHOLDER = "Name",
+	OPT_MAIL_BUTTON = "A button next to the mailbox to send it what you gather",
+	OPT_MAIL_FAMILY = "Send: %s",
+	MAIL_HINT = "One letter a click, with up to 12 items of the families you tick. Nothing bound to you. Each item costs the game's postage.",
+	MAIL_BUTTON = "Send to %s (%d)",
+	MAIL_BUTTON_NONE = "FarmGod: name your bank character",
+	MAIL_TIP = "Sends %s, up to %d items a letter. One letter a click.",
+	MAIL_SUBJECT = "FarmGod",
+	MAIL_NO_TO = "write your bank character's name in Bags & alerts first.",
+	MAIL_NOT_OPEN = "open a mailbox first.",
+	MAIL_SELF = "that's you: write your bank character's name.",
+	MAIL_NOTHING = "nothing to send of the families you ticked.",
+	MAIL_SENT = "sent %d items to %s.",
+	MAIL_SENT_MORE = "sent %d items to %s; %d more: click again.",
+	MAIL_FAILED = "the letter didn't go.",
+
+	-- Sharing the session
+	SEC_SHARE = "Share it",
+	OPT_SHARE_CHANNEL = "Where",
+	SHARE_CHANNEL = { auto = "Raid, group or guild", party = "Group", raid = "Raid", guild = "Guild", say = "Say" },
+	OPT_SHARE = "Say what the session is worth",
+	SHARE_WORD = "Share",
+	SHARE_HINT = "Its time, what it's worth, an hour, nodes, kills and its best loot, in one line of the chat. Also /farmgod share guild.",
+	SHARE = "FarmGod: %s farming, %s (%s an hour)",
+	SHARE_NODES = ", %d nodes",
+	SHARE_KILLS = ", %d kills",
+	SHARE_BEST = ". Best: ",
+	SHARE_GOLD = "%dg",
+	SHARE_GOLD_SILVER = "%dg %ds",
+	SHARE_SILVER = "%ds %dc",
+	SHARE_NOWHERE = "you're in no group or guild: /farmgod share say says it aloud.",
+
+	-- Items you're told of
+	SEC_WATCH = "Tell me when these drop",
+	OPT_WATCH_ON = "Tell me",
+	OPT_WATCH_CENTER = "In the middle of the screen",
+	OPT_WATCH_SOUND = "With a sound",
+	WATCH_HINT = "Whatever they're worth. A vein or herb that gives one of them lights up more, as something valuable. Also: /farmgod alert [Arcane Crystal].",
+	SEC_WATCH_LIST = "The items",
+	WATCH_NONE_HINT = "None yet. Drag an item onto the square, shift-click it or write its name.",
+	WATCH_LOOTED = "%s x%d!",
+	WATCH_CENTER = "%s x%d!",
+	WATCH_NONE = "no items to be told of. /farmgod alert [item] adds one.",
+	WATCH_TITLE = "you're told when these drop:",
+	WATCH_ON = "you'll be told when %s drops.",
+	WATCH_OFF = "no longer told of %s.",
+
 	HELP = {
 		"|cfff2c14eFarmGod|r commands:",
 		"  /farmgod  - options (or right click the minimap button)",
@@ -335,11 +469,17 @@ local L = {
 		"  /farmgod report  - what the session is worth",
 		"  /farmgod goal 40 [item]  - a goal (0 takes it off; alone it lists them; clear takes all off)",
 		"  /farmgod note Farmer  - a note on your target (remove takes it off; alone it lists them)",
-		"  /farmgod layer  - you changed layer: forget who you saw",
+		"  /farmgod layer  - you changed layer: forget who you saw and what you emptied",
 		"  /farmgod day  - your playing day: gold made, where from, loot, kills",
 		"  /farmgod hud  - the gathering HUD (or a key, or middle click the minimap button)",
 		"  /farmgod swap  - alternate Find Herbs and Find Minerals, or stop",
 		"  /farmgod glow  - veins, herbs, chests and quest objects glow as you near them, or not",
+		"  /farmgod nodes  - how many veins and herbs are noted on the map (clear forgets them)",
+		"  /farmgod alert [item]  - be told when it drops, or not; alone, the list",
+		"  /farmgod share [guild | party | say]  - say what the session is worth in the chat",
+		"  /farmgod sell  - sell your grey items to the merchant you have open",
+		"  /farmgod bag  - your bags as one, in the game's menu bar, or the bag bar back",
+		"  /farmgod bank  - send what you gather to your bank character (at a mailbox)",
 		"  /farmgod history  - the last sessions",
 		"  /farmgod prices  - read the prices again",
 		"  /farmgod show  - show or hide the window",
@@ -499,7 +639,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_NOTE_MINUTES = "No repetir el aviso del mismo jugador durante (minutos)"
 	L.OPT_NOTE_NEAR = "Listar en la ventana de la sesión a los vistos hace poco"
 	L.OPT_NOTE_NEAR_MINUTES = "Durante cuánto (minutos)"
-	L.OPT_LAYER = "He cambiado de capa: olvidar a los que vi"
+	L.OPT_LAYER = "He cambiado de capa: olvidar a los que vi y lo que vacié"
 	L.NOTE_ALERT_HINT = "Un jugador con nota que ves está en tu capa: por su placa de nombre, porque lo seleccionas o porque le pasas el ratón por encima. Para ver de lejos a los de tu facción, activa las placas de nombre de aliados (Mayús+V). El cambio de capa de Forever vacía la lista solo; el botón es por si no lo hace. En combate Forever puede esconder los nombres: cuentan al acabar la pelea."
 	L.SEC_NOTES = "Jugadores con nota"
 	L.NOTES_NONE_HINT = "Todavía no hay notas. Haz clic en una para cambiarla; × la quita."
@@ -519,7 +659,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.SEEN_AGO = "visto hace %s, en %s"
 	L.SEEN_NEVER = "sin ver todavía"
 	L.AGO_NOW = "ahora"
-	L.LAYER_CLEARED = "olvidados los que estaban en tu capa anterior."
+	L.LAYER_CLEARED = "olvidados los que estaban en tu capa anterior y los filones y hierbas que vaciaste en ella."
 
 	L.EVENTS_ALL = "el juego tiene todos los eventos que escucha FarmGod."
 	L.EVENTS_MISSING = "eventos que este cliente no tiene (se saltan): %s"
@@ -620,7 +760,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_GLOW_STYLE = "La luz"
 	L.GLOW_STYLE = { halo = "Halo", ring = "Aros", beam = "Columna" }
 	L.OPT_GLOW_KIND = { ore = "Filones", herb = "Hierbas", chest = "Cofres", quest = "Objetos de misión", other = "Cualquier otra cosa que se pueda usar" }
-	L.OPT_GLOW_UNABLE = "En gris lo que aún no puedes recoger"
+	L.OPT_GLOW_UNABLE = "Lo que aún no puedes recoger (en gris, o en rojo con los colores de subida)"
 	L.OPT_GLOW_SOUND = "Un sonido cuando se ilumina un filón, una hierba o un cofre"
 	L.OPT_GLOW_RANGE = "Hasta dónde (metros)"
 	L.OPT_GLOW_ARC = "Dónde"
@@ -652,6 +792,131 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.TIP_RIGHT = "Clic derecho: opciones"
 	L.TIP_DRAG = "Arrastrar: mover este botón"
 
+	-- 1.4.0
+	L.SKILL_MINING = "Minería"
+	L.SKILL_HERBALISM = "Herboristería"
+	L.GLOW_NEEDS = "%s, pide %d"
+	L.GLOW_SKILL = { orange = "subida segura", yellow = "subida probable", green = "alguna subida", grey = "ya no sube", red = "aún no" }
+	L.GLOW_WORTH = "¡vale %s!"
+	L.OPT_GLOW_COLOURS = "Color de filones y hierbas"
+	L.GLOW_COLOURS = { skill = "Por lo que te pueden subir", kind = "Por lo que son" }
+	L.OPT_GLOW_RICH = "Brillar más si lo que da vale (oro, 0 nunca)"
+	L.OPT_GLOW_RICH_SOUND = "Con un sonido"
+
+	L.SEC_NODES = "Mapa de tus nodos"
+	L.OPT_NODES_WORLD = "Los filones y hierbas que has recogido, en el mapa del mundo"
+	L.OPT_NODES_ROUTE = "Una ruta que los une en el mapa del mundo"
+	L.OPT_NODES_MINIMAP = "En el minimapa y el HUD"
+	L.OPT_NODES_RECENT = "En gris los que vaciaste hace menos de (minutos, 0 no)"
+	L.NODES_STATUS = "%d nodos apuntados, en %d mapas."
+	L.NODES_GATHERMATE = "GatherMate2 está activo: él pinta los conocidos y FarmGod solo la ruta y los que vaciaste hace poco."
+	L.OPT_NODES_CLEAR = "Olvidar todos los nodos apuntados"
+	L.NODES_CLEAR_CONFIRM = "¿Olvidar todos los filones y hierbas que ha apuntado FarmGod, en todos los mapas?"
+	L.NODES_CLEARED = "nodos apuntados olvidados."
+	L.NODES_COUNT = "%d nodos apuntados, en %d mapas. /farmgod nodos borrar los olvida."
+	L.NODES_HINT = "Cada filón y cada hierba que recoges se apunta donde estabas, para todos tus personajes. En el mapa del mundo salen con una ruta que los une (una vuelta, de cada uno al más cercano); en el minimapa y el HUD, los que tienes alrededor. Los que vaciaste hace poco salen en gris con los minutos que han pasado (en el minimapa, un aro por el que se ve el punto del juego si ha vuelto a salir). Al cambiar de capa (o al entrar en el juego), o si lo ves lleno delante de ti, vuelven a color."
+	L.NODE_TIMES = "Recogido %d veces"
+	L.NODE_LAST = "La última, hace %s"
+	L.NODE_LAST_NOW = "La última, ahora mismo"
+	L.NODE_SKILL = "Pide %d"
+	L.NODE_AGO = "%d'"
+
+	L.TAB_STATS = "Rendimiento"
+	L.SEC_STATS = "De dónde sale el oro"
+	L.STATS_NONE = "Aún nada: desde la 1.4.0 cada sesión apunta de dónde sale su botín. Farmea un rato y saldrá aquí."
+	L.STATS_FROM = "De tus últimas %d sesiones (desde la 1.4.0), a precios de hoy."
+	L.SEC_STATS_ZONES = "Por zona"
+	L.STATS_HOUR = "%s por hora  ·  %s"
+	L.SEC_STATS_SOURCES = "Por origen"
+	L.STATS_EACH = "%s %s"
+	L.STATS_UNIT = { mining = "por filón", herb = "por hierba", skin = "por piel", fish = "por pez", pick = "por robo", mob = "por bicho", other = "" }
+	L.SOURCE_KIND = { mining = "Minería", herb = "Hierbas", skin = "Desuello", fish = "Pesca", pick = "Robos", mob = "Bichos",
+		other = "Otros (cofres, bolsas...)" }
+	L.SEC_STATS_MOBS = "Bichos"
+	L.STATS_NO_MOBS = "Aún no has despojado ningún bicho."
+	L.STATS_MOB_ID = "Bicho %d"
+	L.STATS_PER_MOB = "%s por bicho  ·  %s"
+	L.STATS_HINT = "Pasa el ratón por una línea para ver su mejor botín. La hora de cada zona cuenta solo el tiempo que la sesión corrió allí."
+
+	L.OPT_BAGS_LINE = "Huecos libres en las bolsas abajo, y cuándo se llenan"
+	L.BAGS_FREE = "Bolsas: %d libres"
+	L.BAGS_FULL_IN = "Bolsas: %d libres  ·  llenas en %s"
+	L.BAGS_NONE = "¡Bolsas llenas!"
+	L.BAGS_LOW_WARN = "solo te quedan %d huecos en las bolsas."
+	L.BAGS_FULL_WARN = "tienes las bolsas llenas: lo que despojes ahora se queda en el suelo."
+	L.TAB_ERRANDS = "Bolsas y avisos"
+	L.SEC_BAGS = "Bolsas"
+	L.OPT_BAGS_WARN = "Avisarme cuando queden estos huecos (0 nunca)"
+	L.OPT_BAGS_SOUND = "Con un sonido"
+	L.BAGS_HINT = "Cuándo se llenan se calcula al ritmo al que las llenas en esta sesión, en cuanto se han ido dos huecos. Las bolsas de una sola cosa (fragmentos de alma, hierbas...) no cuentan."
+	L.OPT_MENU_BAG = "Una sola bolsa, al final de la barra de menús del juego"
+	L.MENUBAG_STATE_ON = "Encendido: la mochila está al final de la barra de menús."
+	L.MENUBAG_STATE_OFF = "Apagado: la barra de bolsas del juego."
+	L.MENUBAG_STATE_WAIT = "Cambia cuando acabe la pelea."
+	L.MENUBAG_STATE_NONE = "Tu juego no tiene la barra de menús que FarmGod conoce."
+	L.MENUBAG_CLASH = "%s coloca tus barras, así que FarmGod le deja las bolsas."
+	L.MENUBAG_ON = "tus bolsas son una, al final de la barra de menús."
+	L.MENUBAG_OFF = "vuelve la barra de bolsas."
+	L.MENUBAG_WAIT = "en combate: cambia cuando acabe la pelea."
+	L.MENUBAG_NONE = "tu juego no tiene la barra de menús que FarmGod conoce, así que las bolsas se quedan como están."
+	L.MENUBAG_HINT = "La barra de bolsas se va y la mochila pasa a la barra de menús del juego. Es la del juego: con un clic se abre (todas tus bolsas con Bagnon o con las bolsas combinadas) y con Mayús+clic se abren todas. Las demás bolsas y el llavero salen encima mientras tienes el ratón en ella, o mientras llevas una bolsa para ponértela."
+
+	L.SEC_VENDOR = "Vendedores"
+	L.OPT_VENDOR_BUTTON = "Un botón junto al vendedor para venderle tus objetos grises"
+	L.OPT_VENDOR_AUTO = "Venderlos solos al abrir un vendedor"
+	L.VENDOR_HINT = "Solo los objetos grises que un vendedor paga, de uno en uno. Salen en el oro de tu jornada como vendido a vendedores."
+	L.SELL_BUTTON = "Vender grises (%s)"
+	L.SELL_TIP = "%d objetos grises, que un vendedor paga a %s."
+	L.SOLD = "vendidos %d objetos grises por %s."
+	L.NO_GREYS = "no tienes objetos grises que vender."
+
+	L.SEC_MAIL = "Buzón: a tu banquero"
+	L.OPT_MAIL_TO = "Tu personaje banquero"
+	L.MAIL_TO_PLACEHOLDER = "Nombre"
+	L.OPT_MAIL_BUTTON = "Un botón junto al buzón para enviarle lo que recoges"
+	L.OPT_MAIL_FAMILY = "Enviar: %s"
+	L.MAIL_HINT = "Una carta por clic, con hasta 12 objetos de las familias que marques. Nada ligado a ti. Cada objeto cuesta el franqueo del juego."
+	L.MAIL_BUTTON = "Enviar a %s (%d)"
+	L.MAIL_BUTTON_NONE = "FarmGod: dime tu banquero"
+	L.MAIL_TIP = "Envía %s, hasta %d objetos por carta. Una carta por clic."
+	L.MAIL_SUBJECT = "FarmGod"
+	L.MAIL_NO_TO = "escribe primero el nombre de tu banquero en Bolsas y avisos."
+	L.MAIL_NOT_OPEN = "abre primero un buzón."
+	L.MAIL_SELF = "ese eres tú: escribe el nombre de tu banquero."
+	L.MAIL_NOTHING = "no hay nada que enviar de las familias que marcaste."
+	L.MAIL_SENT = "enviados %d objetos a %s."
+	L.MAIL_SENT_MORE = "enviados %d objetos a %s; quedan %d: pulsa otra vez."
+	L.MAIL_FAILED = "la carta no ha salido."
+
+	L.SEC_SHARE = "Compartirla"
+	L.OPT_SHARE_CHANNEL = "Dónde"
+	L.SHARE_CHANNEL = { auto = "Banda, grupo o hermandad", party = "Grupo", raid = "Banda", guild = "Hermandad", say = "Decir" }
+	L.OPT_SHARE = "Decir lo que vale la sesión"
+	L.SHARE_WORD = "Compartir"
+	L.SHARE_HINT = "Su tiempo, lo que vale, por hora, nodos, bichos y su mejor botín, en una línea del chat. También /farmgod compartir hermandad."
+	L.SHARE = "FarmGod: %s farmeando, %s (%s por hora)"
+	L.SHARE_NODES = ", %d nodos"
+	L.SHARE_KILLS = ", %d bichos"
+	L.SHARE_BEST = ". Lo mejor: "
+	L.SHARE_GOLD = "%do"
+	L.SHARE_GOLD_SILVER = "%do %dp"
+	L.SHARE_SILVER = "%dp %dc"
+	L.SHARE_NOWHERE = "no estás en ningún grupo ni hermandad: /farmgod compartir decir lo dice en voz alta."
+
+	L.SEC_WATCH = "Avisarme cuando caigan estos"
+	L.OPT_WATCH_ON = "Avisarme"
+	L.OPT_WATCH_CENTER = "En el centro de la pantalla"
+	L.OPT_WATCH_SOUND = "Con un sonido"
+	L.WATCH_HINT = "Valgan lo que valgan. Un filón o una hierba que dé uno de ellos brilla más, como algo valioso. También: /farmgod aviso [Cristal arcano]."
+	L.SEC_WATCH_LIST = "Los objetos"
+	L.WATCH_NONE_HINT = "Ninguno aún. Arrastra un objeto al cuadrado, haz Mayús+clic en él o escribe su nombre."
+	L.WATCH_LOOTED = "¡%s x%d!"
+	L.WATCH_CENTER = "¡%s x%d!"
+	L.WATCH_NONE = "no hay objetos de los que avisar. /farmgod aviso [objeto] añade uno."
+	L.WATCH_TITLE = "te aviso cuando caigan estos:"
+	L.WATCH_ON = "te avisaré cuando caiga %s."
+	L.WATCH_OFF = "ya no te aviso de %s."
+
 	L.HELP = {
 		"Comandos de |cfff2c14eFarmGod|r:",
 		"  /farmgod  - opciones (o clic derecho en el botón del minimapa)",
@@ -659,11 +924,17 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /farmgod informe  - lo que vale la sesión",
 		"  /farmgod objetivo 40 [objeto]  - un objetivo (0 lo quita; solo, los lista; borrar los quita todos)",
 		"  /farmgod nota Farmer  - una nota a tu objetivo (quitar la quita; solo, las lista)",
-		"  /farmgod capa  - has cambiado de capa: olvidar a los que viste",
+		"  /farmgod capa  - has cambiado de capa: olvidar a los que viste y lo que vaciaste",
 		"  /farmgod jornada  - tu jornada: oro ganado, de dónde, botín, bichos",
 		"  /farmgod hud  - el HUD de recolección (o una tecla, o clic central en el botón del minimapa)",
 		"  /farmgod alternar  - alternar Buscar hierbas y Buscar minerales, o dejar de hacerlo",
 		"  /farmgod brillo  - que brillen los filones, hierbas, cofres y objetos de misión al acercarte, o no",
+		"  /farmgod nodos  - cuántos filones y hierbas hay apuntados en el mapa (borrar los olvida)",
+		"  /farmgod aviso [objeto]  - que te avise cuando caiga, o no; solo, la lista",
+		"  /farmgod compartir [hermandad | grupo | decir]  - decir en el chat lo que vale la sesión",
+		"  /farmgod vender  - vender tus objetos grises al vendedor que tienes abierto",
+		"  /farmgod bolsa  - tus bolsas en una, en la barra de menús del juego, o la barra de bolsas otra vez",
+		"  /farmgod banco  - enviar lo que recoges a tu banquero (en un buzón)",
 		"  /farmgod historial  - las últimas sesiones",
 		"  /farmgod precios  - volver a leer los precios",
 		"  /farmgod mostrar  - mostrar u ocultar la ventana",

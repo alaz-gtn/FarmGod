@@ -28,6 +28,10 @@ local function NewSession()
 		kills = 0, -- killing blows of yours or your group's
 		xp = 0,
 		skills = {}, -- by name: { from, to }
+		-- Where it came from (Stats.lua): by zone { secs, money, items }, by source (mining, herb,
+		-- skin, fish, pick, mob, other) { money, items }, by mob { name, n, money, items }
+		zones = {}, sources = {}, npcs = {},
+		mark = 0, -- the time already given to a zone
 	}
 end
 
@@ -118,6 +122,7 @@ end
 function ns.PauseSession(reason)
 	local s = Current()
 	if not s or s.state ~= "running" then return end
+	if ns.StatsFlush then ns.StatsFlush(s) end
 	local upTo = Now()
 	if reason == "idle" and lastActivity then upTo = lastActivity end
 	s.elapsed = s.elapsed + max(upTo - (runningSince or upTo), 0)
@@ -142,6 +147,7 @@ function ns.EndSession()
 	local s = Current()
 	if not s then return end
 	if s.state == "running" then
+		if ns.StatsFlush then ns.StatsFlush(s) end
 		s.elapsed = ns.Elapsed(s)
 	end
 	s.state, s.pause = "paused", nil
@@ -199,11 +205,13 @@ end
 
 function ns.AddLoot(itemID, count, link)
 	if ns.DayLoot then ns.DayLoot(itemID, count, link) end -- the day counts it, session or not
+	if ns.WatchLooted then ns.WatchLooted(itemID, count, link) end -- an item you asked to be told of
 	if not Counting() then return end
 	local s = Current()
 	s.items[itemID] = (s.items[itemID] or 0) + count
 	if link then s.links[itemID] = link end
 	if not s.quality[itemID] then s.quality[itemID] = ns.ItemQuality(itemID, link) end
+	if ns.Attribute then ns.Attribute(s, itemID, count, 0) end
 	-- Something worth telling
 	local bigLoot = ns.db.session.bigLoot
 	if bigLoot > 0 then
@@ -220,6 +228,7 @@ function ns.AddMoney(copper)
 	if copper <= 0 or not Counting() then return end
 	local s = Current()
 	s.money = s.money + copper
+	if ns.Attribute then ns.Attribute(s, nil, 0, copper) end
 	Changed()
 end
 
@@ -231,11 +240,13 @@ function ns.AddGather(kind)
 	Changed()
 end
 
-function ns.AddMob()
+-- A mob looted: its id and name, if the game says them
+function ns.AddMob(npc, name)
 	if ns.DayCount then ns.DayCount("mobs") end
 	if not Counting() then return end
 	local s = Current()
 	s.mobs = s.mobs + 1
+	if npc and ns.StatsMob then ns.StatsMob(s, npc, name) end
 	Changed()
 end
 
@@ -339,7 +350,8 @@ local function GatherKind(spellID)
 	end
 	return gatherNames[ns.SpellName(spellID) or ""]
 end
-local lastGather = 0 -- GetTime() of the last gathering cast: the loot after it isn't a mob
+local lastGather, lastGatherKind = 0, nil -- the last gathering cast: the loot after it isn't a mob
+local pendingNode -- a vein or herb gathered, waiting for its loot window to say which it was
 local recentMobs = {} -- mobs looted lately, so opening one again doesn't count twice
 
 local function LootSourceGUID()
@@ -348,20 +360,62 @@ local function LootSourceGUID()
 	if type(guid) == "string" and not ns.IsSecret(guid) then return guid end
 end
 
+-- What the loot window is open on, for where the loot came from: { kind, npc, name }. It stays a
+-- moment after the window closes, as the chat lines come after
+local lootFrom, lootClosedAt
+function ns.LootSource()
+	if lootFrom and (not lootClosedAt or Now() - lootClosedAt < 2) then return lootFrom end
+end
+
+-- A mob's name, if one of the units you can see is it. In a fight Forever can hide a unit's GUID:
+-- a hidden one can't even be compared (on 2 Dec 2026 that was an error), so it's skipped
+local function NameOf(guid)
+	for _, unit in ipairs({ "target", "mouseover", "softinteract" }) do
+		local ok, g = pcall(UnitGUID, unit)
+		if ok and type(g) == "string" and not ns.IsSecret(g) and g == guid then
+			local name = UnitName(unit)
+			if type(name) == "string" and not ns.IsSecret(name) then return name end
+		end
+	end
+end
+
 local function LootOpened(isFromItem)
+	lootClosedAt = nil
 	if IsFishingLoot and IsFishingLoot() then
+		lootFrom = { kind = "fish" }
 		ns.AddGather("fish")
 		return
 	end
-	if isFromItem or Now() - lastGather < 3 then return end
+	if isFromItem then
+		lootFrom = { kind = "other" }
+		return
+	end
 	local guid = LootSourceGUID()
+	if Now() - lastGather < 3 then
+		lootFrom = { kind = lastGatherKind or "other" }
+		if pendingNode then
+			pendingNode = nil
+			if ns.GatheredNode then ns.GatheredNode(lastGatherKind, guid) end
+		end
+		return
+	end
+	local npc, name
 	if guid then
-		if not (guid:match("^Creature") or guid:match("^Vehicle")) or recentMobs[guid] then return end
+		if not (guid:match("^Creature") or guid:match("^Vehicle")) then
+			lootFrom = { kind = "other" }
+			return
+		end
+		npc = tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
+		name = NameOf(guid)
+		lootFrom = { kind = "mob", npc = npc, name = name }
+		if recentMobs[guid] then return end
 		recentMobs[guid] = true
 		table.insert(recentMobs, guid)
 		if #recentMobs > 50 then recentMobs[table.remove(recentMobs, 1)] = nil end
+	else
+		lootFrom = { kind = "mob" }
 	end
-	ns.AddMob()
+	ns.AddMob(npc, name)
 end
 
 -- XP and the level you were at, to count what you gain across a level up
@@ -386,6 +440,7 @@ local function SkillUp(text)
 	local name, rank = text:match(SKILL_UP)
 	rank = tonumber(rank)
 	if not rank then return end
+	if ns.RankFromChat then ns.RankFromChat(name, rank) end
 	local s = Current()
 	if not s or s.state ~= "running" then return end
 	local skill = s.skills[name]
@@ -404,6 +459,7 @@ ns.Listen(events, "CHAT_MSG_LOOT")
 ns.Listen(events, "CHAT_MSG_MONEY")
 ns.Listen(events, "CHAT_MSG_SKILL")
 ns.Listen(events, "LOOT_OPENED")
+ns.Listen(events, "LOOT_CLOSED")
 ns.Listen(events, "PLAYER_XP_UPDATE")
 ns.ListenUnit(events, "UNIT_SPELLCAST_SUCCEEDED", "player")
 ns.Listen(events, "CHAT_MSG_COMBAT_HOSTILE_DEATH")
@@ -427,13 +483,26 @@ events:SetScript("OnEvent", function(_, event, ...)
 		ns.AddMoney(ns.ParseMoney((...)))
 	elseif event == "LOOT_OPENED" then
 		LootOpened(select(2, ...))
+	elseif event == "LOOT_CLOSED" then
+		lootClosedAt = Now()
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 		local unit, _, spellID = ...
 		if unit ~= "player" or ns.IsSecret(spellID) or not spellID then return end
 		local kind = GatherKind(spellID)
 		if kind then
-			lastGather = Now()
+			lastGather, lastGatherKind = Now(), kind
 			ns.AddGather(kind)
+			-- A vein or herb: noted on the map when its loot window says which (or in a moment)
+			if (kind == "mining" or kind == "herb") and ns.GatheredNode then
+				local cast = {}
+				pendingNode = cast
+				C_Timer.After(2, function()
+					if pendingNode == cast then
+						pendingNode = nil
+						ns.GatheredNode(kind)
+					end
+				end)
+			end
 		end
 	elseif event == "PLAYER_XP_UPDATE" then
 		local gained = ReadXP()

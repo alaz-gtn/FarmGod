@@ -1,7 +1,8 @@
 local _, ns = ...
 local L = ns.L
 
--- What you near lights up: ore veins, herbs, chests and quest objects. The game picks one object
+-- What you near lights up: ore veins, herbs, chests, quest objects and anything else you can use
+-- (that one can be turned off). The game picks one object
 -- around you for its interact key (its "soft target", the unit "softinteract") and gives it a
 -- nameplate when a few of its settings say so. FarmGod sets them, keeps yours and gives them back
 -- when it's turned off and when you log out, and puts a light on that nameplate. So one object
@@ -13,7 +14,9 @@ local MAX_RANGE = 15 -- metres; Forever loses the target past this, whatever you
 local SIZE = 64 -- the light at 100 %
 local COLORS = {
 	ore = { 1, 0.55, 0.15 }, herb = { 0.3, 1, 0.35 }, chest = { 1, 0.82, 0.2 },
-	quest = { 0.35, 0.8, 1 }, other = { 0.85, 0.85, 1 }, unable = { 0.55, 0.55, 0.55 },
+	quest = { 0.35, 0.8, 1 }, other = { 0.75, 0.45, 1 }, unable = { 0.55, 0.55, 0.55 },
+	-- By the chance of a skill-up, as the game colours recipes
+	orange = { 1, 0.5, 0.25 }, yellow = { 1, 1, 0 }, green = { 0.25, 0.75, 0.25 }, grey = { 0.5, 0.5, 0.5 }, red = { 1, 0.25, 0.2 },
 }
 local KINDS = { "ore", "herb", "chest", "quest", "other" }
 -- The cursor the game would show over it says what it is (Interface\Cursor\<name>, and
@@ -64,52 +67,76 @@ local function Wanted()
 	}
 end
 
--- The light: a halo, a ring or a beam, coloured by what it is, pulsing
+-- The light: a halo, a ring or a beam, coloured by what it is, pulsing. Something valuable gets
+-- a bigger, brighter light, and rings
 local glow = CreateFrame("Frame", "FarmGodGlow", UIParent)
 glow:SetFrameStrata("BACKGROUND")
 glow:EnableMouse(false)
 glow:SetSize(SIZE, SIZE)
 glow:Hide()
-local function Light(file, layer)
+-- Each light is drawn twice: one half added to the scene, which shows on dark ground, and the
+-- other laid on it as a tint, which shows on bright ground (sand, snow), where added light hardly
+-- changes anything. On dark ground the two halves look like the whole light added
+local TINT = 0.5
+local function Light(file, layer, ...)
 	local t = glow:CreateTexture(nil, layer or "ARTWORK")
 	t:SetTexture(MEDIA .. file)
 	t:SetBlendMode("ADD")
+	local tint = glow:CreateTexture(nil, "BORDER")
+	tint:SetTexture(MEDIA .. file)
+	tint:SetBlendMode("BLEND")
+	t:SetPoint(...)
+	tint:SetPoint(...)
+	t.tint = tint
 	return t
 end
-local halo, ring, beam = Light("glow_halo"), Light("glow_ring", "OVERLAY"), Light("glow_beam")
-halo:SetPoint("CENTER")
-ring:SetPoint("CENTER")
-beam:SetPoint("BOTTOM", glow, "CENTER")
+local halo, ring, beam = Light("glow_halo", nil, "CENTER"), Light("glow_ring", "OVERLAY", "CENTER"), Light("glow_beam", nil, "BOTTOM", glow, "CENTER")
+local function Size(t, w, h)
+	t:SetSize(w, h)
+	t.tint:SetSize(w, h)
+end
+local function Alpha(t, a)
+	t:SetAlpha(a * (1 - TINT))
+	t.tint:SetAlpha(a * TINT)
+end
+local function Shown(t, on)
+	t:SetShown(on)
+	t.tint:SetShown(on)
+end
 
 local clock = 0
 glow:SetScript("OnUpdate", function(_, elapsed)
 	clock = clock + (elapsed or 0)
 	local db = ns.db.glow
-	local size = SIZE * db.size / 100
+	local rich = glow.rich
+	local size = SIZE * db.size / 100 * (rich and 1.35 or 1)
 	local alpha = (db.alpha or 30) / 100 -- it adds light to the scene: a little is plenty
+	if rich then alpha = math.min(1, alpha * 2.5) end
 	local pulse = 0.5 + 0.5 * math.sin(clock * 4) -- 0..1, about twice a second
 	if db.style == "ring" then
-		local grow = (clock % 1.4) / 1.4 -- a ring every 1.4 s, growing and fading
-		ring:SetSize(size * (0.5 + grow), size * (0.5 + grow))
-		ring:SetAlpha(alpha * (1 - grow))
-		halo:SetSize(size * 0.8, size * 0.8)
-		halo:SetAlpha(alpha * 0.35)
+		Size(halo, size * 0.8, size * 0.8)
+		Alpha(halo, alpha * 0.35)
 	elseif db.style == "beam" then
-		beam:SetSize(size * 0.6, size * 3)
-		beam:SetAlpha(alpha * (0.6 + 0.4 * pulse))
-		halo:SetSize(size, size)
-		halo:SetAlpha(alpha * (0.5 + 0.3 * pulse))
+		Size(beam, size * 0.6, size * 3)
+		Alpha(beam, alpha * (0.6 + 0.4 * pulse))
+		Size(halo, size, size)
+		Alpha(halo, alpha * (0.5 + 0.3 * pulse))
 	else
-		halo:SetSize(size * (1 + 0.1 * pulse), size * (1 + 0.1 * pulse))
-		halo:SetAlpha(alpha * (0.6 + 0.4 * pulse))
+		Size(halo, size * (1 + 0.1 * pulse), size * (1 + 0.1 * pulse))
+		Alpha(halo, alpha * (0.6 + 0.4 * pulse))
+	end
+	if db.style == "ring" or rich then
+		local grow = (clock % 1.4) / 1.4 -- a ring every 1.4 s, growing and fading
+		Size(ring, size * (0.5 + grow), size * (0.5 + grow))
+		Alpha(ring, alpha * (1 - grow))
 	end
 end)
 
 local function ShowStyle()
 	local style = ns.db.glow.style
-	ring:SetShown(style == "ring")
-	beam:SetShown(style == "beam")
-	halo:Show()
+	Shown(ring, style == "ring" or glow.rich == true)
+	Shown(beam, style == "beam")
+	Shown(halo, true)
 end
 
 -- A call that can fail or answer with a secret: its answer, or nil
@@ -233,20 +260,40 @@ function ns.GlowEvaluate()
 	end
 	local kind, unable = ns.GlowClassify(unit)
 	if kind == "other" and unit ~= UNIT then kind, unable = ns.GlowClassify(UNIT) end
+	local guid = Ask(UnitGUID, unit) or Ask(UnitGUID, UNIT)
+	-- A vein or herb FarmGod knows: the skill it asks for against yours, and what it's worth
+	local node = ns.NodeOf and ns.NodeOf(guid)
+	local skill, rich
+	if node then
+		if kind == "other" then kind = node.kind end
+		local rank, _, can = ns.GatherRank(node.kind)
+		if can and can < node.skill then unable = true end
+		if db.colours == "skill" and rank and rank < ns.SKILL_RED_TOP then skill = ns.SkillUpColour(node.skill, can) end
+		local each = ns.NodeValue(node)
+		if (db.rich > 0 and each and each >= db.rich * 10000) or (ns.Watched and ns.Watched(node.item)) then rich = each or 0 end
+	end
 	if not db[kind] or (unable and not db.unable) then return Hide() end
-	local r, g, b = unpack(COLORS[unable and "unable" or kind])
-	for _, t in ipairs({ halo, ring, beam }) do t:SetVertexColor(r, g, b) end
+	local r, g, b = unpack(COLORS[skill or (unable and "unable" or kind)])
+	for _, t in ipairs({ halo, ring, beam }) do
+		t:SetVertexColor(r, g, b)
+		t.tint:SetVertexColor(r, g, b)
+	end
 	glow:ClearAllPoints()
 	if not pcall(glow.SetPoint, glow, "CENTER", plate, "CENTER", 0, db.height) then return Hide() end
+	glow.rich = rich ~= nil
 	ShowStyle()
 	glow:Show()
 	local name = Ask(UnitName, unit) or Ask(UnitName, UNIT)
-	ns.glowNow = { name = type(name) == "string" and name or nil, kind = kind, unable = unable }
+	ns.glowNow = { name = type(name) == "string" and name or nil, kind = kind, unable = unable, skill = skill,
+		required = node and node.skill, rich = rich }
 	ns.glowSeen = nil
-	local guid = Ask(UnitGUID, unit) or Ask(UnitGUID, UNIT)
 	if type(guid) == "string" and not ns.IsSecret(guid) and guid ~= lastGUID then
 		lastGUID = guid
-		if db.sound and NODES[kind] and not unable then PlaySound(SOUNDKIT.MAP_PING or 3175) end
+		if rich and db.richSound then
+			PlaySound(SOUNDKIT.RAID_WARNING or 8959)
+		elseif db.sound and NODES[kind] and not unable then
+			PlaySound(SOUNDKIT.MAP_PING or 3175)
+		end
 	end
 end
 
@@ -307,7 +354,13 @@ function ns.GlowStatus()
 	if pending then return L.GLOW_COMBAT end
 	local now = ns.glowNow
 	if now then
-		local what = now.unable and format(L.GLOW_UNABLE, L.GLOW_KIND[now.kind]) or L.GLOW_KIND[now.kind]
+		local what = L.GLOW_KIND[now.kind]
+		if now.unable then
+			what = now.required and format(L.GLOW_NEEDS, what, now.required) or format(L.GLOW_UNABLE, what)
+		elseif now.skill then
+			what = what .. ", " .. L.GLOW_SKILL[now.skill]
+		end
+		if now.rich then what = what .. ", " .. format(L.GLOW_WORTH, ns.Money(now.rich, true)) end
 		return format(L.GLOW_NOW, now.name or "?", what)
 	end
 	if ns.glowSeen then return format(L.GLOW_NO_PLATE, ns.glowSeen.name or "?") end

@@ -283,6 +283,24 @@ local function Box(parent, width, numeric, placeholder)
 	return box
 end
 
+-- A row with a box to write a setting in (a name): kept when you press Enter or leave the box
+local function TextSetting(page, y, text, get, set, placeholder)
+	local row
+	row, y = Row(page, y, "Frame", text, PAGE_WIDTH - 236)
+	local box = Box(row, 200, false, placeholder)
+	box:SetPoint("RIGHT", -10, 0)
+	local function Save(self) set(strtrim(self:GetText() or "")) end
+	box:SetScript("OnEnterPressed", function(self)
+		Save(self)
+		self:ClearFocus()
+	end)
+	box:HookScript("OnEditFocusLost", Save)
+	box.Refresh = function() box:SetText(get() or "") end
+	box.setting = text
+	table.insert(page.controls, box)
+	return y
+end
+
 -- A new goal: the item (dragged onto the square, shift-clicked or typed: name or id) and how many
 local editor
 local function GoalEditor(page, y)
@@ -387,10 +405,159 @@ local function GoalEditor(page, y)
 	return y - 48
 end
 
--- A shift-clicked item goes to the goal box while you're typing in it
+-- An item to be told of when it drops: dragged onto the square, shift-clicked or typed
+local watchEditor
+local function WatchEditor(page, y)
+	local row = CreateFrame("Frame", nil, page)
+	row:SetSize(PAGE_WIDTH, 44)
+	row:SetPoint("TOPLEFT", 0, y)
+	local slot = CreateFrame("Button", nil, row)
+	slot:SetSize(34, 34)
+	slot:SetPoint("LEFT", 10, 0)
+	Rect(slot, "BACKGROUND", 1, 1, 1, 0.06):SetAllPoints()
+	Highlight(slot, 0.08)
+	local picture = Icon(slot, 30)
+	picture:SetPoint("CENTER")
+	local plus = slot:CreateFontString(nil, "ARTWORK")
+	Fancy(plus, 18)
+	plus:SetPoint("CENTER")
+	plus:SetText("+")
+	plus:SetTextColor(unpack(MUTED))
+	local add = CreateFrame("Button", nil, row)
+	add:SetSize(84, 26)
+	add:SetPoint("RIGHT", -10, 0)
+	Rect(add, "BACKGROUND", ACCENT[1], ACCENT[2], ACCENT[3], 0.18):SetAllPoints()
+	Highlight(add, 0.08)
+	local addText = add:CreateFontString(nil, "ARTWORK")
+	Fancy(addText, 13)
+	addText:SetTextColor(unpack(ACCENT))
+	add:SetFontString(addText)
+	add:SetText(L.ADD)
+	local item = Box(row, 10, false, L.ITEM_PLACEHOLDER)
+	item:SetPoint("LEFT", slot, "RIGHT", 8, 0)
+	item:SetPoint("RIGHT", add, "LEFT", -6, 0)
+	local chosen
+	local function Choose(id, link)
+		chosen = id and { id = id, link = link } or nil
+		picture:SetTexture(id and ns.ItemIcon(id) or nil)
+		picture:SetShown(id ~= nil)
+		plus:SetShown(id == nil)
+	end
+	local function Take(link)
+		local id = tonumber(link:match("item:(%d+)"))
+		if not id then return end
+		item:SetText(ns.ItemName(id, link))
+		Choose(id, link:match("|H") and link or nil)
+	end
+	local function FromCursor()
+		local kind, id, link = GetCursorInfo()
+		if kind == "item" and id then
+			ClearCursor()
+			Take(link or ("item:" .. id))
+		end
+	end
+	slot:SetScript("OnReceiveDrag", FromCursor)
+	slot:SetScript("OnClick", FromCursor)
+	item:HookScript("OnTextChanged", function(self, typed) if typed then Choose(nil) end end)
+	local function Add()
+		local id, link
+		if chosen then
+			id, link = chosen.id, chosen.link
+		else
+			id, link = ns.ResolveItem(item:GetText())
+		end
+		if not id then
+			ns.Print(format(L.GOAL_UNKNOWN, item:GetText() or ""))
+			item:SetFocus()
+			return
+		end
+		ns.SetWatch(id, true, link)
+		item:SetText("")
+		Choose(nil)
+		item:ClearFocus()
+		Click()
+	end
+	add:SetScript("OnClick", Add)
+	item:SetScript("OnEnterPressed", Add)
+	Choose(nil)
+	row.Refresh = function() end
+	row.Take = Take
+	row.item, row.add, row.slot = item, add, slot
+	row.setting = "watch editor"
+	watchEditor = row
+	table.insert(page.controls, row)
+	return y - 48
+end
+
+-- The items you're told of: × takes one off
+local function WatchList(page, y)
+	local list = CreateFrame("Frame", nil, page)
+	list:SetPoint("TOPLEFT", 0, y)
+	list:SetSize(PAGE_WIDTH, 30)
+	local lines = {}
+	local empty = Text(list, "GameFontHighlight", MUTED)
+	empty:SetPoint("TOPLEFT", 10, -8)
+	empty:SetWidth(PAGE_WIDTH - 20)
+	empty:SetText(L.WATCH_NONE_HINT)
+	local function Line(i)
+		if lines[i] then return lines[i] end
+		local line = CreateFrame("Button", nil, list)
+		line:SetSize(PAGE_WIDTH, 32)
+		line:SetPoint("TOPLEFT", 0, -(i - 1) * 34)
+		Highlight(line)
+		line.icon = Icon(line, 22)
+		line.icon:SetPoint("LEFT", 10, 0)
+		line.remove = CreateFrame("Button", nil, line)
+		line.remove:SetSize(26, 26)
+		line.remove:SetPoint("RIGHT", -6, 0)
+		local cross = line.remove:CreateFontString(nil, "ARTWORK")
+		cross:SetFont(GameFontNormal:GetFont(), 18, "")
+		cross:SetPoint("CENTER", 0, 1)
+		cross:SetText("×")
+		cross:SetTextColor(unpack(MUTED))
+		line.remove:SetScript("OnEnter", function() cross:SetTextColor(1, 0.4, 0.35) end)
+		line.remove:SetScript("OnLeave", function() cross:SetTextColor(unpack(MUTED)) end)
+		line.remove:SetScript("OnClick", function()
+			if line.one then ns.SetWatch(line.one.id, false) end
+			Click()
+		end)
+		line.name = Text(line)
+		line.name:SetPoint("LEFT", line.icon, "RIGHT", 10, 0)
+		line.name:SetPoint("RIGHT", line.remove, "LEFT", -10, 0)
+		line.name:SetWordWrap(false)
+		lines[i] = line
+		return line
+	end
+	list.Refresh = function()
+		local all = ns.WatchList()
+		empty:SetShown(#all == 0)
+		for i, one in ipairs(all) do
+			local line = Line(i)
+			line.one = one
+			line.icon:SetTexture(ns.ItemIcon(one.id))
+			line.name:SetText(one.link or ns.ItemName(one.id))
+			line:Show()
+		end
+		for i = #all + 1, #lines do
+			lines[i]:Hide()
+			lines[i].one = nil
+		end
+		local height = max(#all * 34, 30)
+		list:SetHeight(height)
+		page:SetHeight(-y + height + 12)
+	end
+	list.lines = lines
+	list.setting = "watch list"
+	table.insert(page.controls, list)
+end
+
+-- A shift-clicked item goes to the goal box (or the alert box) while you're typing in it
 local function InsertLink(link)
-	if editor and type(link) == "string" and link:match("item:") and (editor.item:HasFocus() or editor.amount:HasFocus()) then
+	if type(link) ~= "string" or not link:match("item:") then return end
+	if editor and (editor.item:HasFocus() or editor.amount:HasFocus()) then
 		editor.Take(link)
+	elseif watchEditor and watchEditor.item:HasFocus() then
+		watchEditor.Take(link)
 	end
 end
 if hooksecurefunc then
@@ -827,6 +994,56 @@ local function DayRows()
 	return rows
 end
 
+-- Where the gold comes from: by zone (an hour), by source and by mob, over the history
+local function ItemsTip(title, items, values)
+	return function(tip)
+		tip:AddLine(title, ACCENT[1], ACCENT[2], ACCENT[3])
+		for _, item in ipairs(ns.StatsTopItems(items, values, 10)) do
+			tip:AddDoubleLine(format("%d × %s", item.count, ns.ItemName(item.id)), ns.Money(item.value), 1, 1, 1, 1, 1, 1)
+		end
+	end
+end
+
+local function StatsRows()
+	-- Stats.lua is a newer file: until the game restarts it isn't there
+	if not ns.StatsSummary then return { { kind = "note", left = L.NEEDS_RESTART } } end
+	local sum = ns.StatsSummary()
+	if sum.sessions == 0 then return { { kind = "note", left = L.STATS_NONE } } end
+	local rows = { { kind = "note", left = format(L.STATS_FROM, sum.sessions) } }
+	table.insert(rows, { kind = "section", left = L.SEC_STATS_ZONES })
+	for i, z in ipairs(sum.zones) do
+		if i > 12 then break end
+		local hour = ns.PerHour(z.value, z.secs)
+		table.insert(rows, { kind = "line", left = format("%s  |cff9da3ad%s|r", z.name, ns.Clock(z.secs)),
+			right = hour and format(L.STATS_HOUR, ns.Money(hour, true), ns.Money(z.value, true)) or ns.Money(z.value, true),
+			tip = ItemsTip(z.name, z.items, sum.values) })
+	end
+	table.insert(rows, { kind = "section", left = L.SEC_STATS_SOURCES })
+	local total = 0
+	for _, src in ipairs(sum.sources) do total = total + src.value end
+	for _, src in ipairs(sum.sources) do
+		if src.value > 0 then
+			local share = total > 0 and floor(src.value / total * 100 + 0.5) or 0
+			local each = src.count and src.count > 0 and format(L.STATS_EACH, ns.Money(src.value / src.count, true), L.STATS_UNIT[src.kind])
+			table.insert(rows, { kind = "line", left = format("%s  |cff9da3ad%d%%|r", L.SOURCE_KIND[src.kind], share),
+				right = each and each .. "  ·  " .. ns.Money(src.value, true) or ns.Money(src.value, true),
+				tip = ItemsTip(L.SOURCE_KIND[src.kind], src.items, sum.values) })
+		end
+	end
+	table.insert(rows, { kind = "section", left = L.SEC_STATS_MOBS })
+	if #sum.mobs == 0 then table.insert(rows, { kind = "note", left = L.STATS_NO_MOBS }) end
+	for i, mob in ipairs(sum.mobs) do
+		if i > 15 then break end
+		local name = mob.name or format(L.STATS_MOB_ID, mob.npc)
+		table.insert(rows, { kind = "line", left = format("%s  |cff9da3ad×%d|r", name, mob.n),
+			right = mob.n > 0 and format(L.STATS_PER_MOB, ns.Money(mob.value / mob.n, true), ns.Money(mob.value, true))
+				or ns.Money(mob.value, true),
+			tip = ItemsTip(name, mob.items, sum.values) })
+	end
+	table.insert(rows, { kind = "note", left = L.STATS_HINT })
+	return rows
+end
+
 -- Past sessions, the last first, valued with today's prices
 local function HistoryList(page, y)
 	local list = CreateFrame("Frame", nil, page)
@@ -1094,6 +1311,20 @@ StaticPopupDialogs.FARMGOD_NEW_DAY = {
 	preferredIndex = 3,
 }
 
+StaticPopupDialogs.FARMGOD_CLEAR_NODES = {
+	text = L.NODES_CLEAR_CONFIRM,
+	button1 = YES or "Yes",
+	button2 = NO or "No",
+	OnAccept = function()
+		ns.ClearNodes()
+		ns.Print(L.NODES_CLEARED)
+	end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
+
 StaticPopupDialogs.FARMGOD_CLEAR_HISTORY = {
 	text = L.CLEAR_CONFIRM,
 	button1 = YES or "Yes",
@@ -1139,6 +1370,7 @@ local function Build()
 	y = Check(page, y, L.OPT_REP, function() return tracker.rep end, function(v) tracker.rep = v Tracker() end)
 	y = Check(page, y, L.OPT_KILLS, function() return tracker.kills end, function(v) tracker.kills = v Tracker() end)
 	y = Check(page, y, L.OPT_COUNTS, function() return tracker.counts end, function(v) tracker.counts = v Tracker() end)
+	y = Check(page, y, L.OPT_BAGS_LINE, function() return tracker.bags end, function(v) tracker.bags = v Tracker() end)
 	y = Slider(page, y, L.OPT_WIDTH, 180, 420, 5, function() return tracker.width end,
 		function(v) tracker.width = v Tracker() end)
 	y = Slider(page, y, L.OPT_SCALE, 60, 160, 5, function() return tracker.scale end,
@@ -1147,6 +1379,14 @@ local function Build()
 		function(v) tracker.alpha = v Tracker() end)
 	y = Slider(page, y, L.OPT_ROWS, 1, #ns.CATEGORY_ORDER + 1, 1, function() return tracker.rows end,
 		function(v) tracker.rows = v Tracker() end)
+	local share = db.share
+	y = Section(page, y, L.SEC_SHARE)
+	y = Choice(page, y, L.OPT_SHARE_CHANNEL, {
+		{ "auto", L.SHARE_CHANNEL.auto }, { "party", L.SHARE_CHANNEL.party }, { "raid", L.SHARE_CHANNEL.raid },
+		{ "guild", L.SHARE_CHANNEL.guild }, { "say", L.SHARE_CHANNEL.say },
+	}, function() return share.channel end, function(v) share.channel = v end)
+	y = Action(page, y, L.OPT_SHARE, L.SHARE_WORD, function() ns.Share() end)
+	y = Hint(page, y, L.SHARE_HINT)
 	Done(page, y)
 
 	-- Gathering: herbs and minerals by turns, and the HUD
@@ -1189,6 +1429,11 @@ local function Build()
 	end
 	y = Check(page, y, L.OPT_GLOW_UNABLE, function() return glowDb.unable end, function(v) glowDb.unable = v Glow() end)
 	y = Check(page, y, L.OPT_GLOW_SOUND, function() return glowDb.sound end, function(v) glowDb.sound = v end)
+	y = Choice(page, y, L.OPT_GLOW_COLOURS, {
+		{ "skill", L.GLOW_COLOURS.skill }, { "kind", L.GLOW_COLOURS.kind },
+	}, function() return glowDb.colours end, function(v) glowDb.colours = v Glow() end)
+	y = Slider(page, y, L.OPT_GLOW_RICH, 0, 50, 1, function() return glowDb.rich end, function(v) glowDb.rich = v Glow() end)
+	y = Check(page, y, L.OPT_GLOW_RICH_SOUND, function() return glowDb.richSound end, function(v) glowDb.richSound = v end)
 	y = Slider(page, y, L.OPT_GLOW_RANGE, 5, 15, 1, function() return glowDb.range end, function(v) glowDb.range = v Glow() end)
 	y = Choice(page, y, L.OPT_GLOW_ARC, {
 		{ 2, L.GLOW_ARC[2] }, { 1, L.GLOW_ARC[1] }, { 0, L.GLOW_ARC[0] },
@@ -1199,6 +1444,22 @@ local function Build()
 		function(v) glowDb.height = v Glow() end)
 	y = Status(page, y, ns.GlowStatus)
 	y = Hint(page, y, L.GLOW_HINT)
+	local mapDb = db.nodeMap
+	local function Map() if ns.RefreshNodeMap then ns.RefreshNodeMap() end end
+	y = Section(page, y, L.SEC_NODES)
+	y = Check(page, y, L.OPT_NODES_WORLD, function() return mapDb.world end, function(v) mapDb.world = v Map() end)
+	y = Check(page, y, L.OPT_NODES_ROUTE, function() return mapDb.route end, function(v) mapDb.route = v Map() end)
+	y = Check(page, y, L.OPT_NODES_MINIMAP, function() return mapDb.minimap end, function(v) mapDb.minimap = v Map() end)
+	y = Slider(page, y, L.OPT_NODES_RECENT, 0, 30, 1, function() return mapDb.recent end, function(v) mapDb.recent = v Map() end)
+	y = Status(page, y, function()
+		if not ns.NodeCount then return L.NEEDS_RESTART end
+		local n, maps = ns.NodeCount()
+		return format(L.NODES_STATUS, n, maps) .. (ns.GatherMateLoaded() and "  " .. L.NODES_GATHERMATE or "")
+	end)
+	y = Action(page, y, L.OPT_NODES_CLEAR, L.CLEAR, function()
+		if ns.NodeCount and ns.NodeCount() > 0 then StaticPopup_Show("FARMGOD_CLEAR_NODES") end
+	end)
+	y = Hint(page, y, L.NODES_HINT)
 	Done(page, y)
 
 	-- Goals: so many of an item, as a quest's objectives
@@ -1247,6 +1508,45 @@ local function Build()
 	y = Slider(page, y, L.OPT_DAY_GAP, 1, 12, 1, function() return db.day.gapHours end,
 		function(v) db.day.gapHours = v end)
 	ReportBlock(page, y, DayRows, "day report")
+
+	-- Where the gold comes from: zones, sources and mobs
+	page, y = NewPage("stats", L.TAB_STATS, "Interface\\Icons\\INV_Misc_Spyglass_02")
+	y = Section(page, y, L.SEC_STATS)
+	ReportBlock(page, y, StatsRows, "stats report")
+
+	-- Bags, the merchant, the mailbox and the items you're told of
+	local bagsDb, vendorDb, mailDb, watchDb = db.bags, db.vendor, db.mail, db.watchAlerts
+	page, y = NewPage("errands", L.TAB_ERRANDS, "Interface\\Icons\\INV_Misc_Bag_08")
+	y = Section(page, y, L.SEC_BAGS)
+	y = Slider(page, y, L.OPT_BAGS_WARN, 0, 20, 1, function() return bagsDb.warn end, function(v) bagsDb.warn = v Tracker() end)
+	y = Check(page, y, L.OPT_BAGS_SOUND, function() return bagsDb.sound end, function(v) bagsDb.sound = v end)
+	y = Hint(page, y, L.BAGS_HINT)
+	y = Check(page, y, L.OPT_MENU_BAG, function() return bagsDb.menu end, function(v) ns.SetMenuBag(v, true) end)
+	y = Status(page, y, ns.MenuBagStatus)
+	y = Hint(page, y, L.MENUBAG_HINT)
+	y = Section(page, y, L.SEC_VENDOR)
+	y = Check(page, y, L.OPT_VENDOR_BUTTON, function() return vendorDb.button end,
+		function(v) vendorDb.button = v if ns.UpdateVendorButton then ns.UpdateVendorButton() end end)
+	y = Check(page, y, L.OPT_VENDOR_AUTO, function() return vendorDb.autoSell end, function(v) vendorDb.autoSell = v end)
+	y = Hint(page, y, L.VENDOR_HINT)
+	y = Section(page, y, L.SEC_MAIL)
+	y = TextSetting(page, y, L.OPT_MAIL_TO, function() return mailDb.to end,
+		function(v) mailDb.to = v if ns.UpdateMailButton then ns.UpdateMailButton() end end, L.MAIL_TO_PLACEHOLDER)
+	y = Check(page, y, L.OPT_MAIL_BUTTON, function() return mailDb.button end,
+		function(v) mailDb.button = v if ns.UpdateMailButton then ns.UpdateMailButton() end end)
+	for _, key in ipairs({ "ore", "herb", "leather", "cloth", "elemental", "meat", "enchanting", "mats" }) do
+		y = Check(page, y, format(L.OPT_MAIL_FAMILY, L.CATEGORY[key]), function() return mailDb.families[key] == true end,
+			function(v) mailDb.families[key] = v if ns.UpdateMailButton then ns.UpdateMailButton() end end, ns.CategoryIcon(key))
+	end
+	y = Hint(page, y, L.MAIL_HINT)
+	y = Section(page, y, L.SEC_WATCH)
+	y = WatchEditor(page, y)
+	y = Check(page, y, L.OPT_WATCH_ON, function() return watchDb.enabled end, function(v) watchDb.enabled = v end)
+	y = Check(page, y, L.OPT_WATCH_CENTER, function() return watchDb.center end, function(v) watchDb.center = v end)
+	y = Check(page, y, L.OPT_WATCH_SOUND, function() return watchDb.sound end, function(v) watchDb.sound = v end)
+	y = Hint(page, y, L.WATCH_HINT)
+	y = Section(page, y, L.SEC_WATCH_LIST)
+	WatchList(page, y)
 
 	-- Prices
 	local prices = db.prices

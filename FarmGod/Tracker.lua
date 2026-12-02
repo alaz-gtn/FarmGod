@@ -378,6 +378,9 @@ local counts = Thin(frame, 12, MUTED)
 counts:SetWordWrap(true)
 local skills = Thin(frame, 12, MUTED)
 skills:SetWordWrap(true)
+-- The bags: free slots and when they'll be full
+local bags = Thin(frame, 12, MUTED)
+bags:SetWordWrap(true)
 -- Noted players seen on your layer lately
 local near = Thin(frame, 12, { 1, 0.55, 0.15 })
 near:SetWordWrap(true)
@@ -585,6 +588,18 @@ function ns.UpdateTracker()
 		skills:SetText(skillText)
 		y = y - max(ceil(skills:GetStringHeight() or 14), 14)
 	end
+	local bagText, bagColour
+	if s and not sample and db.bags and not db.collapsed and ns.BagsLine then bagText, bagColour = ns.BagsLine() end
+	bags:SetShown(bagText ~= nil)
+	if bagText then
+		y = y - 3
+		bags:ClearAllPoints()
+		bags:SetPoint("TOPLEFT", PAD, y)
+		bags:SetPoint("TOPRIGHT", -PAD, y)
+		bags:SetText(bagText)
+		bags:SetTextColor(unpack(bagColour or MUTED))
+		y = y - max(ceil(bags:GetStringHeight() or 14), 14)
+	end
 	-- (Notes.lua is a newer file: until the game restarts it isn't there)
 	local seen = ns.db.noteAlerts.near and ns.NearbyNoted and ns.NearbyNoted() or {}
 	near:SetShown(#seen > 0)
@@ -613,6 +628,8 @@ function ns.Changed()
 		ns.RefreshOptionsPage("notes")
 		ns.RefreshOptionsPage("day")
 		ns.RefreshOptionsPage("session") -- its start/pause word
+		ns.RefreshOptionsPage("stats")
+		ns.RefreshOptionsPage("errands")
 	end
 end
 

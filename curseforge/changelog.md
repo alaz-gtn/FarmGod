@@ -1,3 +1,19 @@
+# 1.4.0
+
+- **Skill-up colours**: veins and herbs now glow in the colour of your chance of a skill-up, as the game colours recipes: orange sure, yellow likely, green now and then, grey never, and red if you can't gather them yet (what your gear adds counts). With nothing left to learn, or if you'd rather, they're coloured by what they are, as before.
+- **Valuable things light up more**: a vein or herb whose item is worth 3 gold or more (you choose) glows bigger and brighter, with rings and a sound of its own. The price comes from Auctionator or TSM, so it follows the market.
+- **Anything else you can use lights up too**, in violet: objects on the ground, mailboxes, books. Untick "Anything else you can use" in the Gathering tab if you'd only have veins, herbs, chests and quest objects.
+- **The light shows on bright ground**: half of it is laid on the scene as a tint, so it no longer fades away on sand or snow. On dark ground it looks as before.
+- **Map of your nodes**: every vein and herb you gather is noted where you stood, for all your characters. They show on the world map with a route through them, and on the minimap and the HUD. The ones you emptied in the last 10 minutes show in grey with the minutes since, so you don't go back to an empty spot; when you change layer (or log in) they're back in colour, as on another layer they're full. On the minimap they're a ring, so the game's own dot shows through if one has grown back, and one you see full in front of you is back in colour too. With GatherMate2 on, FarmGod leaves the known ones to it and shows just the route and the ones you emptied lately.
+- **Earnings tab**: where your gold comes from, over your sessions at today's prices. Gold per hour in each zone; each source (mining, herbs, skinning, fishing, pickpocketing, mobs) with what a vein, a herb or a mob is worth; and the mobs that pay best.
+- **Bags**: free slots at the foot of the session window and when they'll be full at your pace, and a warning when only 4 slots are left and when they're full.
+- **Sell your greys**: a button next to the merchant sells your grey items, one at a time. Or let them sell by themselves when you open a merchant (off by default).
+- **One bag in the menu bar** (`/farmgod bag`, or the Bags & alerts tab; off by default): Forever's bag bar can't be folded, so FarmGod can put your backpack at the end of the game's menu bar instead, inside its frame. The other bags and the key ring come out over it while the mouse is on it, or while you carry a bag to put on. It's still the game's own backpack: Bagnon and combined bags open from it as before.
+- **Send to your bank character**: name it in the new Bags & alerts tab, and a button next to the mailbox sends it the families you tick (ores, herbs, leather, cloth...), 12 items a letter.
+- **Share your session**: `/farmgod share` (or the Session tab) says in your group's or guild's chat what the session is worth, its gold per hour and its best loot.
+- **Item alerts**: a list of items you want to be told of when they drop, whatever they're worth (Arcane Crystal, Essence of Fire...): a sound and their name in the middle of the screen. `/farmgod alert [item]` or the Bags & alerts tab.
+- Fixed: with a rotating minimap, the HUD's compass letters turned the wrong way.
+
 # 1.3.1
 
 - **Fixed: nothing lit up.** FarmGod asked the game whether the thing in front of you was there in a way that always says no for veins, herbs and chests. Now it asks the right way, it also looks for the object's nameplate among the ones on screen, and it reads the cursor in every form the game gives it. If the game gives the object no nameplate, the Gathering tab says so.

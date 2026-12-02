@@ -47,6 +47,12 @@ local defaults = {
 		kills = true, -- the kills, small in the title bar
 		rep = true, -- the reputation gained, under the families
 		collapsed = false, -- just the time and the total
+		bags = true, -- the free slots at the foot, and when they'll be full
+	},
+	bags = {
+		warn = 4, -- said when this many slots or fewer are left (0: never)
+		sound = false,
+		menu = false, -- the backpack alone at the end of the game's menu bar, the other bags over it (MenuBag.lua)
 	},
 	day = {
 		gapHours = 3, -- a playing day ends after this long logged out
@@ -75,10 +81,39 @@ local defaults = {
 		height = 0, -- up or down from the object's nameplate, in pixels
 		range = 15, -- metres (Forever drops the target past 15)
 		arc = 2, -- 0 right ahead, 1 ahead, 2 all around
-		ore = true, herb = true, chest = true, quest = true, other = false,
+		ore = true, herb = true, chest = true, quest = true,
+		other = true, -- anything else you can use, as Lueur does (on from 1.4.0)
 		unable = true, -- in grey what you can't gather yet
 		sound = false, -- a ping when a new vein, herb or chest lights up
+		colours = "skill", -- skill: veins and herbs by the chance of a skill-up, as recipes | kind
+		rich = 3, -- gold: a vein or herb whose item is worth this much lights up more (0: never)
+		richSound = true,
 	},
+	-- Where you've gathered (NodeMap.lua): by map, { x, y, kind, id, name, n, first, last }. For
+	-- the whole account
+	nodes = {},
+	nodeMap = {
+		world = true, -- on the world map
+		minimap = true, -- on the minimap and the HUD
+		route = true, -- a route through them on the world map
+		recent = 10, -- minutes: the ones emptied lately in grey (0: no)
+	},
+	layerSince = 0, -- time() of your last layer change or login: what you emptied before isn't grey
+	vendor = {
+		button = true, -- a button by the merchant to sell your greys
+		autoSell = false, -- sold by themselves when you open a merchant
+	},
+	mail = {
+		button = true, -- a button by the mailbox
+		to = "", -- your bank character
+		families = { ore = true, herb = true, leather = true, cloth = true, elemental = true, enchanting = true },
+	},
+	share = {
+		channel = "auto", -- auto (raid, group, guild) | party | raid | guild | say
+	},
+	-- Items you want to be told of when they drop: by item, its link (or true)
+	watch = {},
+	watchAlerts = { enabled = true, center = true, sound = true },
 	minimapButton = { hide = false, angle = 220 },
 	positions = {},
 }
@@ -331,7 +366,7 @@ SlashCmdList.FARMGOD = function(msg)
 end
 
 -- Settings saved by an older version: what changed since
-local SETTINGS_VERSION = 4
+local SETTINGS_VERSION = 5
 function ns.MigrateSettings(db)
 	local version = db.version or 1
 	if version < 2 and db.categories.green == "auction" then
@@ -345,6 +380,11 @@ function ns.MigrateSettings(db)
 	if version < 4 then
 		-- 1.3.0 had the glow off by default, and saved that: from 1.3.1 it's on
 		db.glow.enabled = true
+	end
+	if version < 5 then
+		-- up to 1.3.1 the glow left out what isn't a vein, herb, chest or quest object, and saved
+		-- that: from 1.4.0 anything you can use lights up too (2 Dec 2026, an object in the sand)
+		db.glow.other = true
 	end
 	db.version = SETTINGS_VERSION
 end

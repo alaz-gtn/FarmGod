@@ -63,7 +63,8 @@ local function PlaceCompass()
 	end
 	for letter, fs in pairs(letters) do
 		fs:SetShown(db.compass)
-		local angle = math.rad(COMPASS[letter]) - (rotate and facing or 0)
+		-- The facing turns anticlockwise (west is a quarter turn): facing west, north is on your right
+		local angle = math.rad(COMPASS[letter]) + (rotate and facing or 0)
 		fs:ClearAllPoints()
 		fs:SetPoint("CENTER", Minimap, "CENTER", math.sin(angle) * radius, math.cos(angle) * radius)
 	end
