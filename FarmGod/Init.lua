@@ -92,10 +92,11 @@ local defaults = {
 	-- Where you've gathered (NodeMap.lua): by map, { x, y, kind, id, name, n, first, last }. For
 	-- the whole account
 	nodes = {},
+	-- Off from 1.4.2: they're still noted, and shown only if you tick them (3 Dec 2026, "me dan igual")
 	nodeMap = {
-		world = true, -- on the world map
-		minimap = true, -- on the minimap and the HUD
-		route = true, -- a route through them on the world map
+		world = false, -- on the world map
+		minimap = false, -- on the minimap and the HUD
+		route = false, -- a route through them on the world map
 		recent = 10, -- minutes: the ones emptied lately in grey (0: no)
 	},
 	layerSince = 0, -- time() of your last layer change or login: what you emptied before isn't grey
@@ -366,7 +367,7 @@ SlashCmdList.FARMGOD = function(msg)
 end
 
 -- Settings saved by an older version: what changed since
-local SETTINGS_VERSION = 6
+local SETTINGS_VERSION = 7
 function ns.MigrateSettings(db)
 	local version = db.version or 1
 	if version < 2 and db.categories.green == "auction" then
@@ -391,6 +392,11 @@ function ns.MigrateSettings(db)
 		-- (2 Dec 2026, "no me sale"). The first login says so in the chat (MenuBag.lua)
 		db.bags.menu = true
 		ns.menuBagNews = true
+	end
+	if version < 7 then
+		-- 1.4.0 had the map of your nodes on, and saved that: from 1.4.2 no icon, minutes, tooltip or
+		-- route shows unless you tick it (3 Dec 2026, "plantas minas y todo")
+		db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = false, false, false
 	end
 	db.version = SETTINGS_VERSION
 end

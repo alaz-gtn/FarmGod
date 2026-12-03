@@ -352,7 +352,7 @@ local L = {
 	NODES_CLEAR_CONFIRM = "Forget every vein and herb FarmGod has noted, on every map?",
 	NODES_CLEARED = "the nodes noted are forgotten.",
 	NODES_COUNT = "%d nodes noted, in %d maps. /farmgod nodes clear forgets them.",
-	NODES_HINT = "Each vein and herb you gather is noted where you stood, for all your characters. On the world map they come with a route through them (a loop, the nearest next); on the minimap and the HUD the ones around you. The ones you emptied lately show in grey with the minutes since (on the minimap, a ring the game's own dot shows through if one has grown back). Changing layer (or logging in), or seeing it full in front of you, puts them back in colour.",
+	NODES_HINT = "Each vein and herb you gather is noted where you stood, for all your characters, but none shows unless you tick where you want them. On the world map they come with a route through them (a loop, the nearest next); on the minimap and the HUD the ones around you. The ones you emptied lately show in grey with the minutes since (on the minimap, a ring the game's own dot shows through if one has grown back). Changing layer (or logging in), or seeing it full in front of you, puts them back in colour.",
 	NODE_TIMES = "Gathered %d times",
 	NODE_LAST = "Last time: %s ago",
 	NODE_LAST_NOW = "Last time: just now",
@@ -815,7 +815,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.NODES_CLEAR_CONFIRM = "¿Olvidar todos los filones y hierbas que ha apuntado FarmGod, en todos los mapas?"
 	L.NODES_CLEARED = "nodos apuntados olvidados."
 	L.NODES_COUNT = "%d nodos apuntados, en %d mapas. /farmgod nodos borrar los olvida."
-	L.NODES_HINT = "Cada filón y cada hierba que recoges se apunta donde estabas, para todos tus personajes. En el mapa del mundo salen con una ruta que los une (una vuelta, de cada uno al más cercano); en el minimapa y el HUD, los que tienes alrededor. Los que vaciaste hace poco salen en gris con los minutos que han pasado (en el minimapa, un aro por el que se ve el punto del juego si ha vuelto a salir). Al cambiar de capa (o al entrar en el juego), o si lo ves lleno delante de ti, vuelven a color."
+	L.NODES_HINT = "Cada filón y cada hierba que recoges se apunta donde estabas, para todos tus personajes, pero no sale ninguno si no marcas dónde los quieres. En el mapa del mundo salen con una ruta que los une (una vuelta, de cada uno al más cercano); en el minimapa y el HUD, los que tienes alrededor. Los que vaciaste hace poco salen en gris con los minutos que han pasado (en el minimapa, un aro por el que se ve el punto del juego si ha vuelto a salir). Al cambiar de capa (o al entrar en el juego), o si lo ves lleno delante de ti, vuelven a color."
 	L.NODE_TIMES = "Recogido %d veces"
 	L.NODE_LAST = "La última, hace %s"
 	L.NODE_LAST_NOW = "La última, ahora mismo"

@@ -17,7 +17,7 @@
 - 🔨 **Crafting cost in any item's tooltip**, against its auction price, even for professions you don't have
 - 🌿 **Herbs and minerals at once**: Find Herbs and Find Minerals by turns, and a **gathering HUD** with the minimap big and see-through
 - ✨ **What's near you lights up**: veins, herbs, chests and quest objects glow softly as you get close, in the colour of your chance of a skill-up, and brighter when they're valuable
-- 🗺️ **Map of your nodes**: the veins and herbs you've gathered, with a route through them, on the world map, the minimap and the HUD
+- 🗺️ **Map of your nodes** (off by default): the veins and herbs you've gathered, with a route through them, on the world map, the minimap and the HUD
 - 📊 **Where the gold comes from**: gold per hour by zone, by source and by mob
 - 🎒 **Bags, merchants and mail**: when your bags will be full, your greys sold with a click, materials sent to your bank character
 - 🔔 **Alerts** for the items you want, and your session shared in the chat
@@ -34,7 +34,7 @@
 - 🔨 **Coste de fabricación en el tooltip de cualquier objeto**, frente a su precio en subasta, aunque no tengas la profesión
 - 🌿 **Hierbas y minerales a la vez**: Buscar hierbas y Buscar minerales por turnos, y un **HUD de recolección** con el minimapa en grande y transparente
 - ✨ **Lo que tienes cerca brilla**: filones, hierbas, cofres y objetos de misión se iluminan suavemente al acercarte, del color de lo que te pueden subir la profesión, y con más fuerza si valen mucho
-- 🗺️ **Mapa de tus nodos**: los filones y hierbas que has recogido, con una ruta que los une, en el mapa del mundo, el minimapa y el HUD
+- 🗺️ **Mapa de tus nodos** (apagado de inicio): los filones y hierbas que has recogido, con una ruta que los une, en el mapa del mundo, el minimapa y el HUD
 - 📊 **De dónde sale el oro**: oro por hora por zona, por origen y por bicho
 - 🎒 **Bolsas, vendedores y correo**: cuándo se llenan tus bolsas, los grises vendidos con un clic y los materiales enviados a tu banquero
 - 🔔 **Avisos** de los objetos que quieras, y tu sesión compartida en el chat
@@ -96,7 +96,7 @@ Past days are kept, so you know what that six-hour evening of dungeons, farming 
 - **What's near you lights up**: ore veins, herbs, chests, quest objects and anything else you can use glow softly as you get close, each in its colour, and in grey what you can't gather yet. It's on from the start, as a faint halo. Choose a halo, rings or a beam, its size and how bright it is, and a sound if you want one, or turn it off in the Gathering tab or with `/farmgod glow`. It uses the game's interact target: one thing at a time, the one your interact key would use, up to 15 m. If you use Lueur, FarmGod leaves this to it.
 - **Skill-up colours**: veins and herbs glow orange, yellow, green or grey by your chance of a skill-up, as recipes do, and red when you can't gather them yet. What your gear adds counts. Or by what they are, if you'd rather.
 - **Valuable things**: a vein or herb whose item is worth 3 gold or more (you choose), or gives an item on your alert list, glows bigger and brighter, with rings and a sound of its own.
-- **Map of your nodes**: each vein and herb you gather is noted where you stood, for all your characters. On the world map they come with a route through them; on the minimap and the HUD, the ones around you. The ones you emptied lately show in grey with the minutes since, until you change layer: on another one they're full. On the minimap they're a ring, so you still see the game's dot if one grows back. With GatherMate2 on, FarmGod leaves the known ones to it.
+- **Map of your nodes** (off by default; tick it in the Gathering tab): each vein and herb you gather is noted where you stood, for all your characters. On the world map they come with a route through them; on the minimap and the HUD, the ones around you. The ones you emptied lately show in grey with the minutes since, until you change layer: on another one they're full. On the minimap they're a ring, so you still see the game's dot if one grows back. With GatherMate2 on, FarmGod leaves the known ones to it.
 
 ### Where the gold comes from
 
@@ -181,7 +181,7 @@ Las jornadas anteriores se guardan, así sabes cuánto te dejó de verdad esa ta
 - **Lo que tienes cerca brilla**: los filones, hierbas, cofres, objetos de misión y todo lo demás que se pueda usar se iluminan suavemente al acercarte, cada uno de su color, y en gris lo que aún no puedes recoger. Viene encendido, con un halo tenue. Eliges un halo, aros o una columna de luz, su tamaño y su opacidad, y un sonido si quieres; o lo apagas en la pestaña Recolección o con `/farmgod brillo`. Usa el objetivo de interacción del juego: una cosa cada vez, la que cogería la tecla de interactuar, hasta 15 m. Si usas Lueur, FarmGod se lo deja a él.
 - **Colores de subida**: los filones y hierbas brillan en naranja, amarillo, verde o gris según lo que te pueden subir la profesión, como las recetas, y en rojo si aún no puedes recogerlos. Cuenta lo que te da el equipo. O por lo que son, si lo prefieres.
 - **Lo valioso**: un filón o una hierba cuyo objeto vale 3 de oro o más (tú eliges), o que da un objeto de tu lista de avisos, brilla más grande y más fuerte, con aros y un sonido propio.
-- **Mapa de tus nodos**: cada filón y cada hierba que recoges se apunta donde estabas, para todos tus personajes. En el mapa del mundo salen con una ruta que los une; en el minimapa y el HUD, los que tienes alrededor. Los que vaciaste hace poco salen en gris, con los minutos que han pasado, hasta que cambias de capa: en otra están llenos. En el minimapa son un aro, así que si vuelve a salir ves el punto del juego. Si usas GatherMate2, FarmGod le deja a él los conocidos.
+- **Mapa de tus nodos** (apagado de inicio; se enciende en la pestaña Recolección): cada filón y cada hierba que recoges se apunta donde estabas, para todos tus personajes. En el mapa del mundo salen con una ruta que los une; en el minimapa y el HUD, los que tienes alrededor. Los que vaciaste hace poco salen en gris, con los minutos que han pasado, hasta que cambias de capa: en otra están llenos. En el minimapa son un aro, así que si vuelve a salir ves el punto del juego. Si usas GatherMate2, FarmGod le deja a él los conocidos.
 
 ### De dónde sale el oro
 

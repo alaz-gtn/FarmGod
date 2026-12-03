@@ -4,7 +4,7 @@ local L = ns.L
 -- Where you've gathered: each vein and herb you take is noted where you stood, for every
 -- character of the account. They show on the world map, with a route through them, and on the
 -- minimap (and so on the HUD); the ones you emptied lately in grey, with how long ago, if it was
--- on the layer you're on
+-- on the layer you're on. Off by default from 1.4.2: they're noted all the same
 local MERGE = 0.004 -- map units: closer than this to a known node of the same kind, it's that one
 local MAX_PER_MAP = 600
 local MAX_ROUTE = 150 -- nodes; past this the route takes the ones gathered most

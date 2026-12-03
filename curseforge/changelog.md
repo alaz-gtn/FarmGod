@@ -1,3 +1,7 @@
+# 1.4.2
+
+- **The map of your nodes is off from the start**: the veins and herbs you've gathered no longer show on the world map, the minimap or the HUD. That means no icons, no minutes since you emptied them, no tooltip with the last time and no route. Updating turns it off once. FarmGod still notes them, so if you want them back, tick where in the Gathering tab.
+
 # 1.4.1
 
 - **One bag in the menu bar is on from the start**: in 1.4.0 it came off and nobody found it. Your backpack is now at the end of the game's menu bar, and the other bags and the key ring come out over it while the mouse is on it. The first time, the chat says so. If you'd rather have the bag bar, `/farmgod bag` (or the Bags & alerts tab) gives it back, and it stays that way.

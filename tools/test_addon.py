@@ -503,21 +503,21 @@ check(db.prices.source == "auto" and db.session.autoStart and db.tracker.shown, 
 check(db.categories.junk == "vendor" and db.categories.ore == "auction" and db.categories.other == "vendor",
       "each family with its default valuation")
 check(db.glow.enabled and db.glow.other, "lighting things up comes on by default, anything you can use too")
-check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 6,
+check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 7,
       "0.1.0's settings: green gear moved to vendor prices, blues left at auction prices")
 db.version, db.categories.blue = 2, "vendor"
 ns.MigrateSettings(db)
-check(db.categories.blue == "auction" and db.version == 6, "version 2 had the blues at vendor prices: back to auction prices")
+check(db.categories.blue == "auction" and db.version == 7, "version 2 had the blues at vendor prices: back to auction prices")
 db.version, db.glow.enabled = 3, False
 ns.MigrateSettings(db)
-check(db.glow.enabled and db.version == 6, "1.3.0 saved the glow off, its default then: on now")
+check(db.glow.enabled and db.version == 7, "1.3.0 saved the glow off, its default then: on now")
 db.glow.enabled = False
 ns.MigrateSettings(db)
 check(not db.glow.enabled, "turned off by you, it stays off")
 db.glow.enabled = True
 db.version, db.glow.other = 4, False
 ns.MigrateSettings(db)
-check(db.glow.other and db.version == 6, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
+check(db.glow.other and db.version == 7, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
 db.glow.other = False
 ns.MigrateSettings(db)
 check(not db.glow.other, "turned off by you, it stays off")
@@ -525,11 +525,21 @@ db.glow.other = True
 check(db.bags.menu is True, "one bag in the menu bar comes on by default")
 db.version, db.bags.menu = 5, False
 ns.MigrateSettings(db)
-check(db.bags.menu is True and db.version == 6 and ns.menuBagNews, "1.4.0 saved the one bag off, its default then: on now, and it'll say so")
+check(db.bags.menu is True and db.version == 7 and ns.menuBagNews, "1.4.0 saved the one bag off, its default then: on now, and it'll say so")
 db.bags.menu = False
 ns.MigrateSettings(db)
 check(db.bags.menu is False, "turned off by you, it stays off")
 db.bags.menu = True
+check(not db.nodeMap.world and not db.nodeMap.minimap and not db.nodeMap.route,
+      "the map of your nodes is off by default: no icon, minutes or route (3 Dec 2026)")
+db.version, db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = 6, True, True, True
+ns.MigrateSettings(db)
+check(not db.nodeMap.world and not db.nodeMap.minimap and not db.nodeMap.route and db.version == 7,
+      "1.4.0 saved the map of your nodes on: off now (plantas minas y todo)")
+db.nodeMap.minimap = True
+ns.MigrateSettings(db)
+check(db.nodeMap.minimap, "turned on by you, it stays on")
+db.nodeMap.minimap = False
 db.glow.other = True
 db.categories.green = "auction"
 ns.MigrateSettings(db)
@@ -2033,7 +2043,8 @@ S.skills = lua.table()
 ns.ForgetRanks()
 
 # ---------------------------------------------------------------- 1.4.0: the map of the nodes you've gathered
-check(db.nodeMap.world and db.nodeMap.minimap and db.nodeMap.route and db.nodeMap.recent == 10, "the map of your nodes, on by default")
+check(not db.nodeMap.world and not db.nodeMap.minimap and not db.nodeMap.route and db.nodeMap.recent == 10,
+      "the map of your nodes: off by default, still noting them")
 check(ns.NodeCount()[0] > 0, "the gathering earlier was noted already")
 ns.ClearNodes()
 S.now = S.now + 10
@@ -2068,6 +2079,13 @@ def mini_pins():
     return [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.Minimap)]
 
 
+check(ns.DrawMinimapNodes() == 0 and not mini_pins(), "off by default: nothing on the minimap or the HUD")
+G.WorldMapFrame.shown = True
+ns.DrawWorldNodes()
+check(not [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.WORLD_CANVAS)],
+      "nor on the world map")
+G.WorldMapFrame.shown = False
+db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = True, True, True
 n = ns.DrawMinimapNodes()
 pins = mini_pins()
 vein = [f for f in pins if f.node.kind == "ore"]
@@ -2166,6 +2184,7 @@ G.StaticPopupDialogs.FARMGOD_CLEAR_NODES.OnAccept()
 check(ns.NodeCount()[0] == 0 and db.nodes[1429] is None, "and forgets them")
 win.Hide(win)
 S.mapID, S.px, S.py = 1429, 0.5, 0.5
+db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = False, False, False
 
 # ---------------------------------------------------------------- 1.4.0: where the gold comes from
 slash(word("stop", "terminar"))
