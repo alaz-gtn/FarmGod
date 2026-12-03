@@ -351,7 +351,6 @@ local function GatherKind(spellID)
 	return gatherNames[ns.SpellName(spellID) or ""]
 end
 local lastGather, lastGatherKind = 0, nil -- the last gathering cast: the loot after it isn't a mob
-local pendingNode -- a vein or herb gathered, waiting for its loot window to say which it was
 local recentMobs = {} -- mobs looted lately, so opening one again doesn't count twice
 
 local function LootSourceGUID()
@@ -393,10 +392,6 @@ local function LootOpened(isFromItem)
 	local guid = LootSourceGUID()
 	if Now() - lastGather < 3 then
 		lootFrom = { kind = lastGatherKind or "other" }
-		if pendingNode then
-			pendingNode = nil
-			if ns.GatheredNode then ns.GatheredNode(lastGatherKind, guid) end
-		end
 		return
 	end
 	local npc, name
@@ -492,17 +487,6 @@ events:SetScript("OnEvent", function(_, event, ...)
 		if kind then
 			lastGather, lastGatherKind = Now(), kind
 			ns.AddGather(kind)
-			-- A vein or herb: noted on the map when its loot window says which (or in a moment)
-			if (kind == "mining" or kind == "herb") and ns.GatheredNode then
-				local cast = {}
-				pendingNode = cast
-				C_Timer.After(2, function()
-					if pendingNode == cast then
-						pendingNode = nil
-						ns.GatheredNode(kind)
-					end
-				end)
-			end
 		end
 	elseif event == "PLAYER_XP_UPDATE" then
 		local gained = ReadXP()

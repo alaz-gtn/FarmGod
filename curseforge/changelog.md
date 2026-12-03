@@ -1,3 +1,7 @@
+# 1.4.3
+
+- **No more map of your nodes**: FarmGod no longer notes the veins and herbs you gather, and draws nothing for them on the world map, the minimap or the HUD (no icons, rings, minutes, last time or route). What earlier versions noted is forgotten when you update. The glow when you get close stays as it was.
+
 # 1.4.2
 
 - **The map of your nodes is off from the start**: the veins and herbs you've gathered no longer show on the world map, the minimap or the HUD. That means no icons, no minutes since you emptied them, no tooltip with the last time and no route. Updating turns it off once. FarmGod still notes them, so if you want them back, tick where in the Gathering tab.

@@ -503,21 +503,21 @@ check(db.prices.source == "auto" and db.session.autoStart and db.tracker.shown, 
 check(db.categories.junk == "vendor" and db.categories.ore == "auction" and db.categories.other == "vendor",
       "each family with its default valuation")
 check(db.glow.enabled and db.glow.other, "lighting things up comes on by default, anything you can use too")
-check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 7,
+check(db.categories.green == "vendor" and db.categories.blue == "auction" and db.version == 8,
       "0.1.0's settings: green gear moved to vendor prices, blues left at auction prices")
 db.version, db.categories.blue = 2, "vendor"
 ns.MigrateSettings(db)
-check(db.categories.blue == "auction" and db.version == 7, "version 2 had the blues at vendor prices: back to auction prices")
+check(db.categories.blue == "auction" and db.version == 8, "version 2 had the blues at vendor prices: back to auction prices")
 db.version, db.glow.enabled = 3, False
 ns.MigrateSettings(db)
-check(db.glow.enabled and db.version == 7, "1.3.0 saved the glow off, its default then: on now")
+check(db.glow.enabled and db.version == 8, "1.3.0 saved the glow off, its default then: on now")
 db.glow.enabled = False
 ns.MigrateSettings(db)
 check(not db.glow.enabled, "turned off by you, it stays off")
 db.glow.enabled = True
 db.version, db.glow.other = 4, False
 ns.MigrateSettings(db)
-check(db.glow.other and db.version == 7, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
+check(db.glow.other and db.version == 8, "1.3.1 saved 'anything else' off, its default then: on now (an object in the sand)")
 db.glow.other = False
 ns.MigrateSettings(db)
 check(not db.glow.other, "turned off by you, it stays off")
@@ -525,21 +525,17 @@ db.glow.other = True
 check(db.bags.menu is True, "one bag in the menu bar comes on by default")
 db.version, db.bags.menu = 5, False
 ns.MigrateSettings(db)
-check(db.bags.menu is True and db.version == 7 and ns.menuBagNews, "1.4.0 saved the one bag off, its default then: on now, and it'll say so")
+check(db.bags.menu is True and db.version == 8 and ns.menuBagNews, "1.4.0 saved the one bag off, its default then: on now, and it'll say so")
 db.bags.menu = False
 ns.MigrateSettings(db)
 check(db.bags.menu is False, "turned off by you, it stays off")
 db.bags.menu = True
-check(not db.nodeMap.world and not db.nodeMap.minimap and not db.nodeMap.route,
-      "the map of your nodes is off by default: no icon, minutes or route (3 Dec 2026)")
-db.version, db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = 6, True, True, True
+check(db.nodes is None and db.nodeMap is None and db.layerSince is None, "no map of your nodes: nothing of it in the settings")
+db.version, db.nodeMap, db.layerSince = 7, lua.table_from({"world": False}), 12345
+db.nodes = lua.table_from({1429: lua.table()})
 ns.MigrateSettings(db)
-check(not db.nodeMap.world and not db.nodeMap.minimap and not db.nodeMap.route and db.version == 7,
-      "1.4.0 saved the map of your nodes on: off now (plantas minas y todo)")
-db.nodeMap.minimap = True
-ns.MigrateSettings(db)
-check(db.nodeMap.minimap, "turned on by you, it stays on")
-db.nodeMap.minimap = False
+check(db.nodes is None and db.nodeMap is None and db.layerSince is None and db.version == 8,
+      "1.4.0 to 1.4.2 saved the nodes you gathered: forgotten now (3 Dec 2026)")
 db.glow.other = True
 db.categories.green = "auction"
 ns.MigrateSettings(db)
@@ -2042,149 +2038,18 @@ S.units["softinteract"] = None
 S.skills = lua.table()
 ns.ForgetRanks()
 
-# ---------------------------------------------------------------- 1.4.0: the map of the nodes you've gathered
-check(not db.nodeMap.world and not db.nodeMap.minimap and not db.nodeMap.route and db.nodeMap.recent == 10,
-      "the map of your nodes: off by default, still noting them")
-check(ns.NodeCount()[0] > 0, "the gathering earlier was noted already")
-ns.ClearNodes()
+# ---------------------------------------------------------------- 1.4.3: no map of your nodes
 S.now = S.now + 10
-S.px, S.py = 0.5, 0.5
 G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2575)
 S.lootGUID = "GameObject-0-1-2-3-1731-40"
 G.Fire("LOOT_OPENED")
 G.Fire("LOOT_CLOSED")
-nodes = db.nodes[1429]
-check(nodes is not None and len(nodes) == 1 and nodes[1].kind == "ore" and nodes[1].id == 1731 and nodes[1].x == 0.5 and nodes[1].n == 1,
-      "a copper vein mined: noted where you stood, with its id")
 G.RunTimers()
-check(len(nodes) == 1, "its loot window said which: nothing more a moment later")
-S.now = S.now + 10
-S.px = 0.502
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2575)
-G.Fire("LOOT_OPENED")
-G.Fire("LOOT_CLOSED")
-check(len(nodes) == 1 and nodes[1].n == 2, "mined again from a step away: the same vein")
-S.now = S.now + 10
-S.px = 0.51
+check(db.nodes is None and ns.NoteNode is None and ns.DrawMinimapNodes is None and ns.DrawWorldNodes is None,
+      "a vein mined: nothing noted, and no map of your nodes (3 Dec 2026, que el addon no tenga eso)")
+check(not [f for f in G.FRAMES.values() if f["node"] is not None], "no pin of a node anywhere")
 S.lootGUID = None
-G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", None, 2366)
-G.RunTimers()
-check(len(nodes) == 2 and nodes[2].kind == "herb" and nodes[2].id is None, "a herb with no loot window: noted a moment after, without its id")
-S.now = S.now + 10
-S.cvars.rotateMinimap = "0"
-S.px, S.py = 0.49, 0.5
 
-
-def mini_pins():
-    return [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.Minimap)]
-
-
-check(ns.DrawMinimapNodes() == 0 and not mini_pins(), "off by default: nothing on the minimap or the HUD")
-G.WorldMapFrame.shown = True
-ns.DrawWorldNodes()
-check(not [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.WORLD_CANVAS)],
-      "nor on the world map")
-G.WorldMapFrame.shown = False
-db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = True, True, True
-n = ns.DrawMinimapNodes()
-pins = mini_pins()
-vein = [f for f in pins if f.node.kind == "ore"]
-check(n == 2 and len(vein) == 1 and abs(vein[0].point[4] - 9) < 1e-6 and abs(vein[0].point[5]) < 1e-6,
-      f"on the minimap: the vein 30 yards east of you, 9 pixels to the right ({vein[0].point[4] if vein else None})")
-check(vein[0].ago.text == G.string.format(L.NODE_AGO, 0) and vein[0].hollow and vein[0].ring.shown and not vein[0].icon.shown
-      and vein[0].alpha == 1 and not vein[0].mouse,
-      "emptied just now: on the minimap a hollow ring with its minutes, so the game's dot shows through (and its tooltip)")
-S.epoch = S.epoch + 11 * 60
-ns.DrawMinimapNodes()
-check(vein[0].alpha == 1 and not vein[0].ago.shown and vein[0].icon.shown and not vein[0].ring.shown and vein[0].mouse,
-      "11 minutes later: its icon in colour again")
-S.cvars.rotateMinimap = "1"
-S.facing = math.pi / 2
-ns.DrawMinimapNodes()
-check(abs(vein[0].point[4]) < 1e-6 and abs(vein[0].point[5] + 9) < 1e-6, "a rotating minimap, facing west: the vein to the east is behind you")
-S.cvars.rotateMinimap, S.facing = "0", 0
-S.px = 0.2
-check(ns.DrawMinimapNodes() == 0, "900 yards away: not on the minimap")
-S.px = 0.49
-S.addons = lua.table_from({"GatherMate2": True})
-check(ns.DrawMinimapNodes() == 0, "with GatherMate2 the known ones are its to draw")
-nodes[1].last = S.epoch
-check(ns.DrawMinimapNodes() == 1, "the ones you emptied lately, FarmGod's")
-S.addons = None
-
-
-def vein_pin():
-    ns.DrawMinimapNodes()
-    return [f for f in mini_pins() if f.node.kind == "ore"][0]
-
-
-check(vein_pin().ago.shown, "emptied just now: in grey")
-S.epoch = S.epoch + 5
-G.Fire("SHARD_TRANSFER")
-check(vein_pin().alpha == 1 and not vein_pin().ago.shown, "Forever moves you to another layer: there it's full, in colour")
-S.epoch = S.epoch + 60
-nodes[1].last = S.epoch
-check(vein_pin().ago.shown, "emptied on the new layer: in grey again")
-S.epoch = S.epoch + 5
-G.Fire("PLAYER_ENTERING_WORLD", False, True)
-check(vein_pin().ago.shown, "a /reload keeps you on your layer: still grey")
-G.Fire("PLAYER_ENTERING_WORLD", True, False)
-check(not vein_pin().ago.shown, "a login can put you on any layer: in colour")
-S.epoch = S.epoch + 5
-nodes[1].last = S.epoch
-S.epoch = S.epoch + 5
-slash(word("layer", "capa"))
-check(not vein_pin().ago.shown, "/farmgod layer does it by hand too")
-nodes[1].last = S.epoch
-S.px = 0.495
-S.epoch = S.epoch + 3
-soft("Copper Vein", "Mine")
-check(vein_pin().hollow, "a vein mined a moment ago, still in front of you: still emptied (a vein can be mined again)")
-S.epoch = S.epoch + 240
-soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1618-5")
-check(vein_pin().hollow, "a herb in front of you: the vein stays emptied")
-S.px = 0.47
-soft("Copper Vein", "Mine")
-check(vein_pin().hollow, "a full vein 60 yards from where you mined: another one")
-S.px = 0.495
-soft("Copper Vein", "Mine", guid="GameObject-0-1-2-3-1731-41")
-check(not vein_pin().hollow and vein_pin().icon.shown and not vein_pin().ago.shown,
-      "a full vein in front of you where you emptied one 4 minutes ago: it grew back, in colour")
-S.epoch = S.epoch + 1
-nodes[1].last = S.epoch
-check(vein_pin().hollow, "mined again: emptied again")
-S.soft = None
-S.units["softinteract"] = None
-S.px = 0.49
-G.WorldMapFrame.shown = True
-ns.DrawWorldNodes()
-wpins = [f for f in G.FRAMES.values() if f["node"] is not None and f.shown and f.point and G.Same(f.point[2], G.WORLD_CANVAS)]
-check(len(wpins) == 2 and any(abs(f.point[4] - 500) < 1e-6 and abs(f.point[5] + 300) < 1e-6 for f in wpins),
-      "on the world map, where they are")
-G.WorldMapFrame.shown = False
-S.mapID = 1430
-for x, y in [(0.1, 0.1), (0.9, 0.9), (0.9, 0.1), (0.1, 0.9), (0.5, 0.1)]:
-    S.px, S.py = x, y
-    ns.NoteNode("ore", 1731)
-order = ns.NodeRoute(1430)
-pts = [(order[i].x, order[i].y) for i in range(1, len(order) + 1)]
-across = any(abs(a[0] - b[0]) > 0.5 and abs(a[1] - b[1]) > 0.5 for a, b in zip(pts, pts[1:] + pts[:1]))
-check(len(pts) == 5 and not across, f"the route goes round them, never across: {pts}")
-out = slash(word("nodes", "nodos"))
-check(out == [L.PREFIX + G.string.format(L.NODES_COUNT, 7, 2)], f"/farmgod nodes: {out}")
-ns.ToggleOptions("gather")
-gcontrols = {c.setting: c for c in page["gather"].controls.values()}
-status = [c for c in page["gather"].controls.values() if c.setting == "status"][2]
-status.Refresh()
-check(status.text.text == G.string.format(L.NODES_STATUS, 7, 2), status.text.text)
-clear = gcontrols[L.OPT_NODES_CLEAR]
-clear.scripts.OnClick(clear)
-check(G.POPUP == "FARMGOD_CLEAR_NODES", "forgetting them asks first")
-G.StaticPopupDialogs.FARMGOD_CLEAR_NODES.OnAccept()
-check(ns.NodeCount()[0] == 0 and db.nodes[1429] is None, "and forgets them")
-win.Hide(win)
-S.mapID, S.px, S.py = 1429, 0.5, 0.5
-db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = False, False, False
 
 # ---------------------------------------------------------------- 1.4.0: where the gold comes from
 slash(word("stop", "terminar"))

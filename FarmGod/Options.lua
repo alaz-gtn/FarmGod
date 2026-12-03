@@ -1311,20 +1311,6 @@ StaticPopupDialogs.FARMGOD_NEW_DAY = {
 	preferredIndex = 3,
 }
 
-StaticPopupDialogs.FARMGOD_CLEAR_NODES = {
-	text = L.NODES_CLEAR_CONFIRM,
-	button1 = YES or "Yes",
-	button2 = NO or "No",
-	OnAccept = function()
-		ns.ClearNodes()
-		ns.Print(L.NODES_CLEARED)
-	end,
-	timeout = 0,
-	whileDead = true,
-	hideOnEscape = true,
-	preferredIndex = 3,
-}
-
 StaticPopupDialogs.FARMGOD_CLEAR_HISTORY = {
 	text = L.CLEAR_CONFIRM,
 	button1 = YES or "Yes",
@@ -1444,22 +1430,6 @@ local function Build()
 		function(v) glowDb.height = v Glow() end)
 	y = Status(page, y, ns.GlowStatus)
 	y = Hint(page, y, L.GLOW_HINT)
-	local mapDb = db.nodeMap
-	local function Map() if ns.RefreshNodeMap then ns.RefreshNodeMap() end end
-	y = Section(page, y, L.SEC_NODES)
-	y = Check(page, y, L.OPT_NODES_WORLD, function() return mapDb.world end, function(v) mapDb.world = v Map() end)
-	y = Check(page, y, L.OPT_NODES_ROUTE, function() return mapDb.route end, function(v) mapDb.route = v Map() end)
-	y = Check(page, y, L.OPT_NODES_MINIMAP, function() return mapDb.minimap end, function(v) mapDb.minimap = v Map() end)
-	y = Slider(page, y, L.OPT_NODES_RECENT, 0, 30, 1, function() return mapDb.recent end, function(v) mapDb.recent = v Map() end)
-	y = Status(page, y, function()
-		if not ns.NodeCount then return L.NEEDS_RESTART end
-		local n, maps = ns.NodeCount()
-		return format(L.NODES_STATUS, n, maps) .. (ns.GatherMateLoaded() and "  " .. L.NODES_GATHERMATE or "")
-	end)
-	y = Action(page, y, L.OPT_NODES_CLEAR, L.CLEAR, function()
-		if ns.NodeCount and ns.NodeCount() > 0 then StaticPopup_Show("FARMGOD_CLEAR_NODES") end
-	end)
-	y = Hint(page, y, L.NODES_HINT)
 	Done(page, y)
 
 	-- Goals: so many of an item, as a quest's objectives

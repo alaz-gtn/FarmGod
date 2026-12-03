@@ -89,17 +89,6 @@ local defaults = {
 		rich = 3, -- gold: a vein or herb whose item is worth this much lights up more (0: never)
 		richSound = true,
 	},
-	-- Where you've gathered (NodeMap.lua): by map, { x, y, kind, id, name, n, first, last }. For
-	-- the whole account
-	nodes = {},
-	-- Off from 1.4.2: they're still noted, and shown only if you tick them (3 Dec 2026, "me dan igual")
-	nodeMap = {
-		world = false, -- on the world map
-		minimap = false, -- on the minimap and the HUD
-		route = false, -- a route through them on the world map
-		recent = 10, -- minutes: the ones emptied lately in grey (0: no)
-	},
-	layerSince = 0, -- time() of your last layer change or login: what you emptied before isn't grey
 	vendor = {
 		button = true, -- a button by the merchant to sell your greys
 		autoSell = false, -- sold by themselves when you open a merchant
@@ -367,7 +356,7 @@ SlashCmdList.FARMGOD = function(msg)
 end
 
 -- Settings saved by an older version: what changed since
-local SETTINGS_VERSION = 7
+local SETTINGS_VERSION = 8
 function ns.MigrateSettings(db)
 	local version = db.version or 1
 	if version < 2 and db.categories.green == "auction" then
@@ -393,10 +382,10 @@ function ns.MigrateSettings(db)
 		db.bags.menu = true
 		ns.menuBagNews = true
 	end
-	if version < 7 then
-		-- 1.4.0 had the map of your nodes on, and saved that: from 1.4.2 no icon, minutes, tooltip or
-		-- route shows unless you tick it (3 Dec 2026, "plantas minas y todo")
-		db.nodeMap.world, db.nodeMap.minimap, db.nodeMap.route = false, false, false
+	if version < 8 then
+		-- 1.4.0 to 1.4.2 noted every vein and herb you gathered, for a map of your nodes: gone from
+		-- 1.4.3, and what they saved for it goes too (3 Dec 2026, "quiero que el addon no tenga eso")
+		db.nodes, db.nodeMap, db.layerSince = nil, nil, nil
 	end
 	db.version = SETTINGS_VERSION
 end

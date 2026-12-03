@@ -340,24 +340,6 @@ local L = {
 	OPT_GLOW_RICH = "Light up more if its item is worth (gold, 0 never)",
 	OPT_GLOW_RICH_SOUND = "A sound for those",
 
-	-- The map of the nodes you've gathered
-	SEC_NODES = "Map of your nodes",
-	OPT_NODES_WORLD = "The veins and herbs you've gathered on the world map",
-	OPT_NODES_ROUTE = "A route through them on the world map",
-	OPT_NODES_MINIMAP = "On the minimap and the HUD",
-	OPT_NODES_RECENT = "Grey the ones you emptied in the last (minutes, 0 no)",
-	NODES_STATUS = "%d nodes noted, in %d maps.",
-	NODES_GATHERMATE = "GatherMate2 is on: it draws the known ones, FarmGod just the route and the ones you emptied lately.",
-	OPT_NODES_CLEAR = "Forget all the nodes noted",
-	NODES_CLEAR_CONFIRM = "Forget every vein and herb FarmGod has noted, on every map?",
-	NODES_CLEARED = "the nodes noted are forgotten.",
-	NODES_COUNT = "%d nodes noted, in %d maps. /farmgod nodes clear forgets them.",
-	NODES_HINT = "Each vein and herb you gather is noted where you stood, for all your characters, but none shows unless you tick where you want them. On the world map they come with a route through them (a loop, the nearest next); on the minimap and the HUD the ones around you. The ones you emptied lately show in grey with the minutes since (on the minimap, a ring the game's own dot shows through if one has grown back). Changing layer (or logging in), or seeing it full in front of you, puts them back in colour.",
-	NODE_TIMES = "Gathered %d times",
-	NODE_LAST = "Last time: %s ago",
-	NODE_LAST_NOW = "Last time: just now",
-	NODE_SKILL = "Needs %d",
-	NODE_AGO = "%d'",
 
 	-- Where the gold comes from
 	TAB_STATS = "Earnings",
@@ -475,7 +457,6 @@ local L = {
 		"  /farmgod hud  - the gathering HUD (or a key, or middle click the minimap button)",
 		"  /farmgod swap  - alternate Find Herbs and Find Minerals, or stop",
 		"  /farmgod glow  - veins, herbs, chests and quest objects glow as you near them, or not",
-		"  /farmgod nodes  - how many veins and herbs are noted on the map (clear forgets them)",
 		"  /farmgod alert [item]  - be told when it drops, or not; alone, the list",
 		"  /farmgod share [guild | party | say]  - say what the session is worth in the chat",
 		"  /farmgod sell  - sell your grey items to the merchant you have open",
@@ -804,23 +785,6 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_GLOW_RICH = "Brillar más si lo que da vale (oro, 0 nunca)"
 	L.OPT_GLOW_RICH_SOUND = "Con un sonido"
 
-	L.SEC_NODES = "Mapa de tus nodos"
-	L.OPT_NODES_WORLD = "Los filones y hierbas que has recogido, en el mapa del mundo"
-	L.OPT_NODES_ROUTE = "Una ruta que los une en el mapa del mundo"
-	L.OPT_NODES_MINIMAP = "En el minimapa y el HUD"
-	L.OPT_NODES_RECENT = "En gris los que vaciaste hace menos de (minutos, 0 no)"
-	L.NODES_STATUS = "%d nodos apuntados, en %d mapas."
-	L.NODES_GATHERMATE = "GatherMate2 está activo: él pinta los conocidos y FarmGod solo la ruta y los que vaciaste hace poco."
-	L.OPT_NODES_CLEAR = "Olvidar todos los nodos apuntados"
-	L.NODES_CLEAR_CONFIRM = "¿Olvidar todos los filones y hierbas que ha apuntado FarmGod, en todos los mapas?"
-	L.NODES_CLEARED = "nodos apuntados olvidados."
-	L.NODES_COUNT = "%d nodos apuntados, en %d mapas. /farmgod nodos borrar los olvida."
-	L.NODES_HINT = "Cada filón y cada hierba que recoges se apunta donde estabas, para todos tus personajes, pero no sale ninguno si no marcas dónde los quieres. En el mapa del mundo salen con una ruta que los une (una vuelta, de cada uno al más cercano); en el minimapa y el HUD, los que tienes alrededor. Los que vaciaste hace poco salen en gris con los minutos que han pasado (en el minimapa, un aro por el que se ve el punto del juego si ha vuelto a salir). Al cambiar de capa (o al entrar en el juego), o si lo ves lleno delante de ti, vuelven a color."
-	L.NODE_TIMES = "Recogido %d veces"
-	L.NODE_LAST = "La última, hace %s"
-	L.NODE_LAST_NOW = "La última, ahora mismo"
-	L.NODE_SKILL = "Pide %d"
-	L.NODE_AGO = "%d'"
 
 	L.TAB_STATS = "Rendimiento"
 	L.SEC_STATS = "De dónde sale el oro"
@@ -931,7 +895,6 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /farmgod hud  - el HUD de recolección (o una tecla, o clic central en el botón del minimapa)",
 		"  /farmgod alternar  - alternar Buscar hierbas y Buscar minerales, o dejar de hacerlo",
 		"  /farmgod brillo  - que brillen los filones, hierbas, cofres y objetos de misión al acercarte, o no",
-		"  /farmgod nodos  - cuántos filones y hierbas hay apuntados en el mapa (borrar los olvida)",
 		"  /farmgod aviso [objeto]  - que te avise cuando caiga, o no; solo, la lista",
 		"  /farmgod compartir [hermandad | grupo | decir]  - decir en el chat lo que vale la sesión",
 		"  /farmgod vender  - vender tus objetos grises al vendedor que tienes abierto",
