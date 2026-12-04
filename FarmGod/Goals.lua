@@ -95,7 +95,7 @@ function ns.ResolveItem(text)
 		return type(itemName) == "string" and strlower(itemName) == wanted
 	end
 	if C_Container and C_Container.GetContainerNumSlots then
-		for bag = 0, NUM_BAG_SLOTS or 4 do
+		for bag = 0, ns.LastBag() do
 			for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
 				local info = C_Container.GetContainerItemInfo(bag, slot)
 				if info and info.itemID and Same(info.itemID, info.hyperlink) then return info.itemID, info.hyperlink end

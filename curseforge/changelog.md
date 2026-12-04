@@ -1,3 +1,7 @@
+# 1.4.4
+
+- **Fixed: the mailbox button left your reagent bag behind.** It only looked in the backpack and the four bags, and Forever keeps herbs, cloth and other materials in the reagent bag. Now it sends those too. Finding a goal's item by its name looks there as well.
+
 # 1.4.3
 
 - **No more map of your nodes**: FarmGod no longer notes the veins and herbs you gather, and draws nothing for them on the world map, the minimap or the HUD (no icons, rings, minutes, last time or route). What earlier versions noted is forgotten when you update. The glow when you get close stays as it was.

@@ -145,7 +145,8 @@ function RunTimers() local t = G.timers G.timers = {} for _, f in ipairs(t) do f
 -- What's in the bags and the bank, by item; the bags slot by slot for names
 G.bag, G.bank, G.bags = {}, {}, {}
 C_Item.GetItemCount = function(id, bank) return (G.bag[id] or 0) + (bank and (G.bank[id] or 0) or 0) end
-NUM_BAG_SLOTS = 4
+NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS = 4, 1
+NUM_TOTAL_EQUIPPED_BAG_SLOTS = NUM_BAG_SLOTS + NUM_REAGENTBAG_SLOTS
 C_Container = {
   GetContainerNumSlots = function(bag) return G.bags[bag] and #G.bags[bag] or 0 end,
   GetContainerItemInfo = function(bag, slot)
@@ -2208,6 +2209,19 @@ printed.clear()
 G.Fire("MAIL_SEND_SUCCESS")
 check(len([m for m in G.MAIL.values() if m.startswith("attach")]) == 12 and printed == [L.PREFIX + G.string.format(L.MAIL_SENT_MORE, 12, "Banker", 2)],
       "14 stacks: 12 in a letter, 2 for the next click")
+# Forever's reagent bag (bag 5): its herbs and cloth were left behind (4 Dec 2026)
+S.bags[0], S.bags[5] = lua.table(2770), lua.table(2447, 2447)
+ns.UpdateMailButton()
+check(mailb.text == G.string.format(L.MAIL_BUTTON, "Banker", 3), f"the reagent bag too: {mailb.text}")
+G.MAIL = lua.table()
+mailb.scripts.OnClick(mailb)
+check(list(G.MAIL.values()) == ["clear", "attach 1 0:1", "attach 2 5:1", "attach 3 5:2", "send Banker FarmGod"],
+      f"the herbs in the reagent bag go in the letter: {list(G.MAIL.values())}")
+G.Fire("MAIL_SEND_SUCCESS")
+S.bags[5] = None
+G.NUM_TOTAL_EQUIPPED_BAG_SLOTS = None
+check(ns.LastBag() == 5, "without the total, the four bags and the reagent bag")
+G.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
 before_player = S.units["player"]
 S.units["player"] = lua.table_from(["Banker"])
 printed.clear()

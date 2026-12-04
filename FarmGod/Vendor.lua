@@ -20,10 +20,17 @@ end
 
 ns.BagInfo, ns.BagSlots = ItemInfo, NumSlots
 
+-- The last of the bags you carry: the backpack is 0, then the four bags and then the reagent bag,
+-- which only takes materials (herbs, cloth, ore...). Forever has it: bag 5, where on 4 Dec 2026
+-- the herbs and the cloth the mailbox button left behind were
+function ns.LastBag()
+	return NUM_TOTAL_EQUIPPED_BAG_SLOTS or ((NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0))
+end
+
 -- The greys in your bags a merchant pays for: { bag, slot, id, count, value }, and their total
 function ns.Greys()
 	local list, total = {}, 0
-	for bag = 0, NUM_BAG_SLOTS or 4 do
+	for bag = 0, ns.LastBag() do
 		for slot = 1, NumSlots(bag) do
 			local info = ItemInfo(bag, slot)
 			if info and info.itemID and not info.isLocked and not info.hasNoValue then

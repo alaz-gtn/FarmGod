@@ -3,7 +3,7 @@ local L = ns.L
 
 -- What you gather, to your bank character: a button next to the mailbox sends the families you
 -- choose to the character you name, up to 12 items a letter, one letter a click. Nothing bound to
--- you, nothing locked
+-- you, nothing locked. From every bag you carry, the reagent bag too
 local mailOpen, sending
 local button
 
@@ -28,7 +28,7 @@ end
 function ns.MailItems()
 	local list = {}
 	local families = ns.db.mail.families
-	for bag = 0, NUM_BAG_SLOTS or 4 do
+	for bag = 0, ns.LastBag() do
 		for slot = 1, ns.BagSlots(bag) do
 			local info = ns.BagInfo(bag, slot)
 			if info and info.itemID and not info.isBound and not info.isLocked then
