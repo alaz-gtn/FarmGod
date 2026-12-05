@@ -63,6 +63,7 @@ local defaults = {
 		interval = 3, -- seconds between two changes (each one costs a global cooldown)
 		moving = true, -- only while moving: standing still you're gathering or fighting
 		mounted = false, -- only while mounted
+		remind = true, -- a button when neither is on out in the world (the class addons leave it to this one)
 	},
 	hud = {
 		size = 80, -- % of the screen's height

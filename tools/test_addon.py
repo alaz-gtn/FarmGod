@@ -1723,6 +1723,54 @@ ns.trackSwap.together = None
 out = slash(word("swap", "alternar"))
 check(not db.gather.swap and out == [L.PREFIX + L.SWAP_OFF], "and /farmgod swap again turns it off")
 
+# ---------------------------------------------------------------- Gathering: the reminder when neither is on
+remind = G.NAMED["FarmGodGatherRemind"]
+S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = false, gather = true },
+  { name = "Track Beasts", spellID = 1494, active = false }, { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
+herbs, beasts, ore = S.tracks[1], S.tracks[2], S.tracks[3]
+check(db.gather.remind and G.FarmGod_ShowsGather(), "the reminder is on to begin with, and tells the class addons so")
+db.gather.last = None
+ns.UpdateGatherRemind()
+check(remind.shown and remind.entry.index == 1, "neither on, out in the world: the button, with Find Herbs")
+remind.scripts.OnClick(remind)
+check(herbs.active and not remind.shown, "a click puts it on, and the button goes")
+G.Fire("MINIMAP_UPDATE_TRACKING")
+S.tracks[3].active = True
+S.tracks[1].active = False
+G.Fire("MINIMAP_UPDATE_TRACKING")
+check(db.gather.last == "minerals" and not remind.shown, "Find Minerals on: no button, and it's noted")
+ore.active = False
+ns.UpdateGatherRemind()
+check(remind.shown and remind.entry.index == 3, "off again: the button brings back the one you had last")
+
+
+def quiet(what, setup, undo):
+    setup()
+    ns.UpdateGatherRemind()
+    check(not remind.shown, f"{what}: no button")
+    undo()
+    ns.UpdateGatherRemind()
+
+
+quiet("in a fight", lambda: setattr(S, "combat", True), lambda: setattr(S, "combat", False))
+quiet("in a dungeon", lambda: setattr(S, "instance", True), lambda: setattr(S, "instance", False))
+quiet("on a flight", lambda: setattr(S, "taxi", True), lambda: setattr(S, "taxi", False))
+quiet("dead", lambda: setattr(S, "dead", True), lambda: setattr(S, "dead", False))
+quiet("alternating them", lambda: setattr(db.gather, "swap", True), lambda: setattr(db.gather, "swap", False))
+quiet("another tracking on (Track Beasts)", lambda: setattr(beasts, "active", True), lambda: setattr(beasts, "active", False))
+check(remind.shown, "and back once none of that holds")
+db.gather.remind = False
+ns.UpdateGatherRemind()
+check(not remind.shown and not G.FarmGod_ShowsGather(), "turned off: no button, and the class addons show theirs")
+db.gather.remind = True
+S.tracks = lua.eval("{ { name = \"Track Beasts\", spellID = 1494, active = false } }")
+ns.UpdateGatherRemind()
+check(not remind.shown, "no herbalism or mining: nothing to remind")
+# As the tests after this one expect: herbs on, minerals off
+S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = true, gather = true },
+  { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
+ns.UpdateGatherRemind()
+
 # ---------------------------------------------------------------- The gathering HUD
 hudf = G.NAMED["FarmGodHud"]
 mm, cluster = G.Minimap, G.MinimapCluster

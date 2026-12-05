@@ -1,3 +1,7 @@
+# 1.5.0
+
+- **Tracking reminder**: when neither Find Herbs nor Find Minerals is on out in the world, a small button shows the one you had on last, and a click puts it on. It stays away in a fight, in dungeons, on a flight, while the two alternate and when you picked another tracking. You can move it (/farmgod unlock) and turn it off in the Gathering tab. While it's on, the ...God class addons leave their own reminder to it, so you never get two.
+
 # 1.4.4
 
 - **Fixed: the mailbox button left your reagent bag behind.** It only looked in the backpack and the four bags, and Forever keeps herbs, cloth and other materials in the reagent bag. Now it sends those too. Finding a goal's item by its name looks there as well.

@@ -263,6 +263,11 @@ local L = {
 	-- Gathering
 	TAB_GATHER = "Gathering",
 	SEC_SWAP = "Herbs and minerals together",
+	OPT_GATHER_REMIND = "Remind me when neither Find Herbs nor Find Minerals is on",
+	GATHER_REMIND_HINT = "A button with the one you had on last: a click puts it on. Not in a fight, in a dungeon, on a flight, while they alternate or with another tracking on. While it's on, the ...God class addons don't show theirs.",
+	GATHER_REMIND_NAME = "Tracking reminder",
+	GATHER_REMIND_OFF = "Not tracking",
+	GATHER_REMIND_CLICK = "Click: put it on",
 	OPT_SWAP = "Alternate Find Herbs and Find Minerals",
 	OPT_SWAP_EVERY = "Every how many seconds",
 	OPT_SWAP_MOVING = "Only while moving",
@@ -710,6 +715,11 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 
 	L.TAB_GATHER = "Recolección"
 	L.SEC_SWAP = "Hierbas y minerales a la vez"
+	L.OPT_GATHER_REMIND = "Avisarme cuando no tengo ni Buscar hierbas ni Buscar minerales"
+	L.GATHER_REMIND_HINT = "Un botón con el que tenías el último: un clic lo enciende. No en combate, en mazmorras, en vuelo, mientras se alternan ni con otro rastreo puesto. Mientras está encendido, los addons de clase ...God no muestran el suyo."
+	L.GATHER_REMIND_NAME = "Aviso de rastreo"
+	L.GATHER_REMIND_OFF = "Sin rastreo"
+	L.GATHER_REMIND_CLICK = "Clic: encenderlo"
 	L.OPT_SWAP = "Alternar Buscar hierbas y Buscar minerales"
 	L.OPT_SWAP_EVERY = "Cada cuántos segundos"
 	L.OPT_SWAP_MOVING = "Solo en movimiento"

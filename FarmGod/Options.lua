@@ -1392,6 +1392,9 @@ local function Build()
 		return ns.trackSwap.together and state .. "\n" .. L.SWAP_TOGETHER or state
 	end)
 	y = Hint(page, y, L.SWAP_HINT)
+	y = Check(page, y, L.OPT_GATHER_REMIND, function() return gather.remind end,
+		function(v) gather.remind = v ns.UpdateGatherRemind() end)
+	y = Hint(page, y, L.GATHER_REMIND_HINT)
 	y = Section(page, y, L.SEC_HUD)
 	y = Action(page, y, L.OPT_HUD, function() return ns.HudShown() and L.HIDE or L.SHOW end, function() ns.ToggleHud() end)
 	y = Slider(page, y, L.OPT_HUD_SIZE, 40, 100, 5, function() return hudDb.size end, function(v) hudDb.size = v Hud() end)
