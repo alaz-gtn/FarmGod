@@ -36,16 +36,17 @@ local function Plain(value)
 	return value
 end
 
--- Another tracking on, not herbs or minerals: you picked it
+-- Another tracking spell on, not herbs or minerals: you picked it (a hunter's Track Beasts, a
+-- dwarf's Find Treasure...). Only spells count: the list also holds the town entries (flight
+-- master, mailbox...), on by default, and those would keep the reminder quiet for good
 local function OtherOn(herb, ore)
 	local count = C_Minimap and C_Minimap.GetNumTrackingTypes and Plain(C_Minimap.GetNumTrackingTypes())
-	if type(count) ~= "number" then return true end
+	if type(count) ~= "number" then return false end
 	for i = 1, count do
 		local info = C_Minimap.GetTrackingInfo(i)
 		if type(info) == "table" and (herb == nil or i ~= herb.index) and (ore == nil or i ~= ore.index) then
-			local on = info.active
-			if ns.IsSecret(on) then return true end
-			if on then return true end
+			local spell, on = Plain(info.spellID), Plain(info.active)
+			if type(spell) == "number" and spell > 0 and Plain(info.type) ~= "other" and on then return true end
 		end
 	end
 	return false

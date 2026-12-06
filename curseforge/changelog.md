@@ -1,3 +1,7 @@
+# 1.5.1
+
+- **Fixed: the tracking reminder never showed.** It kept quiet whenever another tracking was on, and the town entries of the tracking list (flight master, mailbox...) are on by default. Now only another tracking spell, like Track Beasts, keeps it quiet.
+
 # 1.5.0
 
 - **Tracking reminder**: when neither Find Herbs nor Find Minerals is on out in the world, a small button shows the one you had on last, and a click puts it on. It stays away in a fight, in dungeons, on a flight, while the two alternate and when you picked another tracking. You can move it (/farmgod unlock) and turn it off in the Gathering tab. While it's on, the ...God class addons leave their own reminder to it, so you never get two.

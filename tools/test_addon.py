@@ -214,7 +214,7 @@ GetMoney = function() return G.money end
 G.tracks, G.exclusive = {}, true
 C_Minimap = {
   GetNumTrackingTypes = function() return #G.tracks end,
-  GetTrackingInfo = function(i) local t = G.tracks[i] if t then return { name = t.name, active = t.active, spellID = t.spellID, type = "spell" } end end,
+  GetTrackingInfo = function(i) local t = G.tracks[i] if t then return { name = t.name, active = t.active, spellID = t.spellID, type = t.type or (t.spellID and "spell" or "other") } end end,
   SetTracking = function(i, on)
     local t = G.tracks[i]
     t.active = on
@@ -1758,6 +1758,14 @@ quiet("on a flight", lambda: setattr(S, "taxi", True), lambda: setattr(S, "taxi"
 quiet("dead", lambda: setattr(S, "dead", True), lambda: setattr(S, "dead", False))
 quiet("alternating them", lambda: setattr(db.gather, "swap", True), lambda: setattr(db.gather, "swap", False))
 quiet("another tracking on (Track Beasts)", lambda: setattr(beasts, "active", True), lambda: setattr(beasts, "active", False))
+# The town entries of the list (flight master, mailbox...) come on by default: they don't count
+S.tracks[4] = lua.eval("{ name = \"Flight Master\", active = true }")
+S.tracks[5] = lua.eval("{ name = \"Mailbox\", active = true, spellID = 0, type = \"other\" }")
+ns.UpdateGatherRemind()
+check(remind.shown, "a town entry on (flight master, mailbox): the button all the same")
+S.tracks[5] = None
+S.tracks[4] = None
+ns.UpdateGatherRemind()
 check(remind.shown, "and back once none of that holds")
 db.gather.remind = False
 ns.UpdateGatherRemind()
