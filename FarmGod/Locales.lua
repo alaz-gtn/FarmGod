@@ -268,6 +268,16 @@ local L = {
 	GATHER_REMIND_NAME = "Tracking reminder",
 	GATHER_REMIND_OFF = "Not tracking",
 	GATHER_REMIND_CLICK = "Click: put it on",
+	GATHER_WHY_SHOWN = "tracking reminder: showing, with %s.",
+	GATHER_WHY_OFF = "tracking reminder: turned off (Gathering tab).",
+	GATHER_WHY_ON = "tracking reminder: not needed, %s is on.",
+	GATHER_WHY_UNKNOWN = "tracking reminder: you know neither Find Herbs nor Find Minerals.",
+	GATHER_WHY_SWAP = "tracking reminder: quiet while the two alternate (/farmgod swap).",
+	GATHER_WHY_COMBAT = "tracking reminder: quiet in a fight.",
+	GATHER_WHY_DEAD = "tracking reminder: quiet while dead.",
+	GATHER_WHY_TAXI = "tracking reminder: quiet on a flight.",
+	GATHER_WHY_INSTANCE = "tracking reminder: quiet in a dungeon, raid or battleground.",
+	GATHER_WHY_OTHER = "tracking reminder: quiet, you have %s on.",
 	OPT_SWAP = "Alternate Find Herbs and Find Minerals",
 	OPT_SWAP_EVERY = "Every how many seconds",
 	OPT_SWAP_MOVING = "Only while moving",
@@ -461,6 +471,7 @@ local L = {
 		"  /farmgod day  - your playing day: gold made, where from, loot, kills",
 		"  /farmgod hud  - the gathering HUD (or a key, or middle click the minimap button)",
 		"  /farmgod swap  - alternate Find Herbs and Find Minerals, or stop",
+		"  /farmgod tracking  - why the tracking reminder shows or not",
 		"  /farmgod glow  - veins, herbs, chests and quest objects glow as you near them, or not",
 		"  /farmgod alert [item]  - be told when it drops, or not; alone, the list",
 		"  /farmgod share [guild | party | say]  - say what the session is worth in the chat",
@@ -720,6 +731,16 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.GATHER_REMIND_NAME = "Aviso de rastreo"
 	L.GATHER_REMIND_OFF = "Sin rastreo"
 	L.GATHER_REMIND_CLICK = "Clic: encenderlo"
+	L.GATHER_WHY_SHOWN = "aviso de rastreo: a la vista, con %s."
+	L.GATHER_WHY_OFF = "aviso de rastreo: apagado (pestaña Recolección)."
+	L.GATHER_WHY_ON = "aviso de rastreo: no hace falta, tienes %s."
+	L.GATHER_WHY_UNKNOWN = "aviso de rastreo: no conoces Buscar hierbas ni Buscar minerales."
+	L.GATHER_WHY_SWAP = "aviso de rastreo: callado mientras se alternan (/farmgod alternar)."
+	L.GATHER_WHY_COMBAT = "aviso de rastreo: callado en combate."
+	L.GATHER_WHY_DEAD = "aviso de rastreo: callado mientras estás muerto."
+	L.GATHER_WHY_TAXI = "aviso de rastreo: callado en vuelo."
+	L.GATHER_WHY_INSTANCE = "aviso de rastreo: callado en mazmorras, bandas y campos de batalla."
+	L.GATHER_WHY_OTHER = "aviso de rastreo: callado, tienes puesto %s."
 	L.OPT_SWAP = "Alternar Buscar hierbas y Buscar minerales"
 	L.OPT_SWAP_EVERY = "Cada cuántos segundos"
 	L.OPT_SWAP_MOVING = "Solo en movimiento"
@@ -904,6 +925,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /farmgod jornada  - tu jornada: oro ganado, de dónde, botín, bichos",
 		"  /farmgod hud  - el HUD de recolección (o una tecla, o clic central en el botón del minimapa)",
 		"  /farmgod alternar  - alternar Buscar hierbas y Buscar minerales, o dejar de hacerlo",
+		"  /farmgod rastreo  - por qué sale o no el aviso de rastreo",
 		"  /farmgod brillo  - que brillen los filones, hierbas, cofres y objetos de misión al acercarte, o no",
 		"  /farmgod aviso [objeto]  - que te avise cuando caiga, o no; solo, la lista",
 		"  /farmgod compartir [hermandad | grupo | decir]  - decir en el chat lo que vale la sesión",

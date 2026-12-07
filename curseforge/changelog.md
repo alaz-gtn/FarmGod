@@ -1,3 +1,8 @@
+# 1.5.2
+
+- **Fixed: the tracking reminder still didn't show for some.** It only reminded you of Find Herbs or Find Minerals when it found them in the minimap's tracking list. Now, like the class addons, it goes by the spells you know, and a click casts the spell.
+- **/farmgod tracking** says why the reminder shows or not.
+
 # 1.5.1
 
 - **Fixed: the tracking reminder never showed.** It kept quiet whenever another tracking was on, and the town entries of the tracking list (flight master, mailbox...) are on by default. Now only another tracking spell, like Track Beasts, keeps it quiet.

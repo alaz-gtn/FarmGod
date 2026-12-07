@@ -303,6 +303,9 @@ function CreateFrame(kind, name, parent, template)
   function f:SetChecked(v) self.checked = v and true or false end
   function f:GetChecked() return self.checked end
   function f:GetFrameLevel() return 1 end
+  f.attrs = {}
+  function f:SetAttribute(k, v) self.attrs[k] = v end
+  function f:GetAttribute(k) return self.attrs[k] end
   function f:GetParent() return self.parent end
   function f:SetPoint(...) self.point = { ... } end
   function f:GetPoint() local p = self.point return p[1], p[2], p[3], p[4], p[5] end
@@ -1725,14 +1728,28 @@ check(not db.gather.swap and out == [L.PREFIX + L.SWAP_OFF], "and /farmgod swap 
 
 # ---------------------------------------------------------------- Gathering: the reminder when neither is on
 remind = G.NAMED["FarmGodGatherRemind"]
+
+
+def click_remind():
+    if remind.attrs["type"] == "spell":
+        for i, t in S.tracks.items():
+            if t.name == remind.attrs["spell"]:
+                lua.globals().C_Minimap.SetTracking(i, True)
+    post = remind.scripts["PostClick"]
+    if post:
+        post(remind)
+    lua.execute("RunTimers()")
+
+
 S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = false, gather = true },
   { name = "Track Beasts", spellID = 1494, active = false }, { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
 herbs, beasts, ore = S.tracks[1], S.tracks[2], S.tracks[3]
 check(db.gather.remind and G.FarmGod_ShowsGather(), "the reminder is on to begin with, and tells the class addons so")
 db.gather.last = None
 ns.UpdateGatherRemind()
-check(remind.shown and remind.entry.index == 1, "neither on, out in the world: the button, with Find Herbs")
-remind.scripts.OnClick(remind)
+check(remind.shown and remind.entry.key == "herbs", "neither on, out in the world: the button, with Find Herbs")
+check(remind.attrs["type"] == "spell" and remind.attrs["spell"] == "Find Herbs", "the button casts Find Herbs")
+click_remind()
 check(herbs.active and not remind.shown, "a click puts it on, and the button goes")
 G.Fire("MINIMAP_UPDATE_TRACKING")
 S.tracks[3].active = True
@@ -1741,7 +1758,7 @@ G.Fire("MINIMAP_UPDATE_TRACKING")
 check(db.gather.last == "minerals" and not remind.shown, "Find Minerals on: no button, and it's noted")
 ore.active = False
 ns.UpdateGatherRemind()
-check(remind.shown and remind.entry.index == 3, "off again: the button brings back the one you had last")
+check(remind.shown and remind.entry.key == "minerals", "off again: the button brings back the one you had last")
 
 
 def quiet(what, setup, undo):
@@ -1752,7 +1769,7 @@ def quiet(what, setup, undo):
     ns.UpdateGatherRemind()
 
 
-quiet("in a fight", lambda: setattr(S, "combat", True), lambda: setattr(S, "combat", False))
+quiet("in a fight", lambda: (setattr(S, "combat", True), G.Fire("PLAYER_REGEN_DISABLED")), lambda: setattr(S, "combat", False))
 quiet("in a dungeon", lambda: setattr(S, "instance", True), lambda: setattr(S, "instance", False))
 quiet("on a flight", lambda: setattr(S, "taxi", True), lambda: setattr(S, "taxi", False))
 quiet("dead", lambda: setattr(S, "dead", True), lambda: setattr(S, "dead", False))
@@ -1774,6 +1791,13 @@ db.gather.remind = True
 S.tracks = lua.eval("{ { name = \"Track Beasts\", spellID = 1494, active = false } }")
 ns.UpdateGatherRemind()
 check(not remind.shown, "no herbalism or mining: nothing to remind")
+# Known but missing from the minimap's list (1.5.0 never showed then): by the spell, as the class addons
+lua.execute("IsPlayerSpell = function(id) return id == 2383 end")
+ns.UpdateGatherRemind()
+check(remind.shown and remind.attrs["spell"] == "Find Herbs", "Find Herbs known but not in the list: the button all the same, casting it")
+lua.execute("IsPlayerSpell = nil")
+G.SlashCmdList.FARMGOD("tracking")
+ns.UpdateGatherRemind()
 # As the tests after this one expect: herbs on, minerals off
 S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = true, gather = true },
   { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
