@@ -32,9 +32,25 @@ frame.text:SetPoint("TOP", frame, "BOTTOM", 0, -3)
 frame:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 ns.gatherRemind = frame
 
--- The class addons' Gathering.lua asks this: true while FarmGod shows the reminder itself
+-- The ...God addon of your class, if it's on: it shows this reminder in its own row, where you
+-- had it before 1.5.0, and FarmGod leaves it to it (8 Dec 2026: the button apart, up on the
+-- screen, went unseen: "sigo sin el aviso de las hierbas")
+local CLASS_ADDON = {
+	DRUID = "DruidGod", HUNTER = "HunterGod", MAGE = "MageGod", PALADIN = "PaladinGod", PRIEST = "PriestGod",
+	ROGUE = "RogueGod", SHAMAN = "ShamanGod", WARLOCK = "WarlockGod", WARRIOR = "WarriorGod",
+}
+local function ClassAddon()
+	local _, class = UnitClass("player")
+	local name = class and CLASS_ADDON[class]
+	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+	if name and loaded and loaded(name) then return name end
+end
+ns.GatherClassAddon = ClassAddon
+
+-- The class addons' Gathering.lua asks this: true while FarmGod shows the reminder itself, which
+-- it does only when no addon of your class does
 FarmGod_ShowsGather = function()
-	return ns.db ~= nil and ns.db.gather.remind == true
+	return ns.db ~= nil and ns.db.gather.remind == true and ClassAddon() == nil
 end
 
 local function Plain(value)
@@ -90,6 +106,8 @@ end
 function ns.GatherRemindPick()
 	local db = ns.db and ns.db.gather
 	if not (db and db.remind) then return nil, "off" end
+	local class = ClassAddon()
+	if class then return nil, "class", class end
 	local herb, ore = ns.GatherTracks()
 	local entries = { herbs = herb, minerals = ore }
 	local have = {}

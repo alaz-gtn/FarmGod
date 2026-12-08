@@ -1745,6 +1745,16 @@ S.tracks = lua.eval("""{ { name = "Find Herbs", spellID = 2383, active = false, 
   { name = "Track Beasts", spellID = 1494, active = false }, { name = "Find Minerals", spellID = 2580, active = false, gather = true } }""")
 herbs, beasts, ore = S.tracks[1], S.tracks[2], S.tracks[3]
 check(db.gather.remind and G.FarmGod_ShowsGather(), "the reminder is on to begin with, and tells the class addons so")
+# A mage with MageGod on: MageGod shows it in its row, FarmGod leaves it to it
+S.units["player"] = lua.eval('{ "Me", nil, "MAGE" }')
+S.addons = lua.eval('{ HunterGod = true }')
+check(G.FarmGod_ShowsGather(), "another class's addon loaded (HunterGod on a mage): FarmGod still shows it")
+S.addons = lua.eval('{ MageGod = true }')
+ns.UpdateGatherRemind()
+check(not G.FarmGod_ShowsGather() and not remind.shown, "MageGod on a mage: FarmGod leaves the reminder to MageGod's row")
+G.SlashCmdList.FARMGOD("tracking")
+S.addons = None
+S.units["player"] = None
 db.gather.last = None
 ns.UpdateGatherRemind()
 check(remind.shown and remind.entry.key == "herbs", "neither on, out in the world: the button, with Find Herbs")

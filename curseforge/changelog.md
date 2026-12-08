@@ -1,3 +1,7 @@
+# 1.5.3
+
+- **The tracking reminder is back in your class addon's row.** With the ...God addon of your class on (MageGod on a mage, HunterGod on a hunter...), that addon shows the Find Herbs / Find Minerals reminder in its own row, as before 1.5.0, and FarmGod shows nothing. FarmGod's own button only shows when no addon of your class is on.
+
 # 1.5.2
 
 - **Fixed: the tracking reminder still didn't show for some.** It only reminded you of Find Herbs or Find Minerals when it found them in the minimap's tracking list. Now, like the class addons, it goes by the spells you know, and a click casts the spell.
