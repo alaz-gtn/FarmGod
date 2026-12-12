@@ -1,3 +1,7 @@
+# 1.6.1
+
+- **Fixed: disenchanting counted twice.** An item you looted and then disenchanted stayed in the session and the day, and its dust was added on top. Now the dust takes the item's place: the item leaves the session and the day (and its zone, source and mob in Earnings) and the dust goes in. Disenchanting something they didn't count (bought, or looted another day) adds nothing.
+
 # 1.6.0
 
 - **Your characters' gold on your bags' gold**: put the mouse on the gold of your backpack (or of the combined bags) and a tooltip shows each of your characters' gold, the most first, and the total. Each character's gold is noted when you log in with it, so one shows once you've played it with this version. You can turn it off in the Bags & alerts tab.

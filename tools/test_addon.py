@@ -61,7 +61,8 @@ end
 
 -- Spells by id: Forever has more than one id for each gathering cast
 SPELLS = { [2383] = "Find Herbs", [2580] = "Find Minerals", [2575] = "Mining", [1240951] = "Mining", [2366] = "Herbalism", [1240949] = "Herbalism",
-  [8613] = "Skinning", [7620] = "Fishing", [921] = "Pick Pocket", [133] = "Fireball" }
+  [8613] = "Skinning", [7620] = "Fishing", [921] = "Pick Pocket", [133] = "Fireball",
+  [13262] = "Disenchant", [1240952] = "Disenchant" }
 
 -- Items: name, quality, vendor price, class, subclass, bind (1 = when picked up)
 ITEMS = {
@@ -2587,7 +2588,7 @@ check(ns.MenuBagActive() and G.Same(bag.parent, holder), "it was left on: loggin
 ns.SetMenuBag(False, True)
 check(not ns.MenuBagActive() and G.Same(bag.parent, bags_bar), "and off from the options, without a word")
 
-# ---------------------------------------------------------------- 1.5.5: your characters' gold on your bags' gold
+# ---------------------------------------------------------------- 1.6.0: your characters' gold on your bags' gold
 check(db.bags.goldTip and dict(db.gold.items()) == {}, "on by default; nobody's gold noted while the game doesn't say who you are")
 G.GetRealmName = lua.eval('function() return "Forever" end')
 db.gold["Goten Blue-Forever"] = lua.table_from({"name": "Goten Blue", "realm": "Forever", "class": "WARRIOR", "money": 50000, "seen": 1})
@@ -2650,6 +2651,70 @@ check(db.gold["Goten Forever-Forever"].money == 2000000, "the game doesn't say w
 check(any(word("/farmgod gold ", "/farmgod oro ") in line for line in L.HELP.values()), "/farmgod help tells of it")
 S.units["player"], S.money = before_player, before_money
 G.GetRealmName = None
+
+# ---------------------------------------------------------------- 1.6.1: a disenchant swaps the item for its dust
+# (12 Dec 2026: "cuando loteas un objeto y lo desencantas, te suma el valor del item y el del disenchant")
+slash(word("stop", "terminar"))
+slash(word("start", "empezar"))
+ns.NewDay()
+day = ns.Day()
+s = cur()
+S.now = S.now + 10
+S.zone = "Elwynn Forest"
+S.lootGUID = "Creature-0-1-2-3-299-90"
+G.Fire("LOOT_OPENED", False, False)
+loot(15000)
+G.Fire("LOOT_CLOSED")
+check(s["items"][15000] == 1 and day["items"][15000] == 1 and s.npcs[299]["items"][15000] == 1,
+      "a green sword from a wolf: in the session, the day and the wolf")
+
+
+def disenchant(spell=13262, lock_event=True, locked=True):
+    S.now = S.now + 5
+    S.bags[0] = lua.table(2589, 15000)
+    G.Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", spell)
+    if locked:
+        S.locked = lua.table_from({"0:2": True})
+    if lock_event:
+        G.Fire("ITEM_LOCK_CHANGED", 0, 2)
+    G.Fire("UNIT_SPELLCAST_START", "player", "cast", spell)
+    S.now = S.now + 3
+    G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", spell)
+
+
+def dust(n):
+    S.lootGUID = "Item-0-1-2-3"
+    G.Fire("LOOT_OPENED", True, True)
+    loot(10940, n)
+    G.Fire("LOOT_CLOSED")
+    S.locked, S.bags[0], S.lootGUID = None, None, None
+
+
+disenchant()
+check(s["items"][15000] is None and day["items"][15000] is None and s.npcs[299]["items"][15000] is None
+      and s.sources.mob["items"][15000] is None and s.zones["Elwynn Forest"]["items"][15000] is None,
+      "disenchanted: the sword leaves all of them")
+dust(3)
+check(s["items"][10940] == 3 and day["items"][10940] == 3, "and its dust goes in instead: one, not both")
+check(s.npcs[299]["items"][10940] == 3 and s.sources.mob["items"][10940] == 3 and s.zones["Elwynn Forest"]["items"][10940] == 3
+      and (s.sources.other is None or s.sources.other["items"][10940] is None), "where the sword was: the wolf's")
+check(s.mobs == 1, "the window of the dust is no mob")
+disenchant(spell=1240952, lock_event=False)
+dust(2)
+check(s["items"][10940] == 3 and day["items"][10940] == 3,
+      "Disenchant by another id, on a sword they didn't count (bought, or another day's): its dust adds nothing")
+S.now = S.now + 10
+loot(15000)
+disenchant(locked=False)
+dust(2)
+check(s["items"][15000] == 1 and s["items"][10940] == 3, "which item it was can't be seen: the sword stays, the dust isn't added")
+G.Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", G.SECRET)
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+G.Fire("ITEM_LOCK_CHANGED", 0, None)
+S.now = S.now + 10
+loot(10940)
+check(s["items"][10940] == 4 and day["items"][10940] == 4, "a hidden cast: nothing; dust looted later counts again")
+slash(word("stop", "terminar"))
 
 # ---------------------------------------------------------------- Saved by the first reputation version
 old_char = lua.eval('''{ current = { rep = { [47] = 3100 }, repNames = { [47] = "Ironforge" }, items = { [2770] = 3 } },

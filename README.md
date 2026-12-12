@@ -69,6 +69,7 @@ Addon de sesiones de farmeo para WoW Forever (en CurseForge: proyecto 1818570, a
 ## Cómo cuenta
 
 - El botín, de las líneas "Recibes botín" del chat, construidas con las frases del propio juego (vale en cualquier idioma). No cuenta lo que recibe otro ni lo que te dan (misiones, compras).
+- Desencantar (desde la 1.6.1; 12 dic 2026, "te suma el valor del item y el del disenchant"): el hechizo va por su nombre, como la recolección, y el objeto es el que queda bloqueado en las bolsas mientras se lanza (`ITEM_LOCK_CHANGED`, o buscándolo al empezar y al acabar). Al acabar, ese objeto sale de la sesión y de la jornada que lo contaron (y en Rendimiento, de su zona, su origen y su bicho), y el polvo de la ventana que se abre entra en su lugar. Si ninguna lo había contado (comprado, de otro día) o no se ve qué objeto era, el polvo no se suma.
 - El oro, de las líneas de "Despojas X de oro" (también con los iconos de monedas); en grupo, tu parte, sin lo que va al banco de hermandad.
 - Los nodos, por el nombre del hechizo al recolectar (Forever tiene varios ID para cada uno: 2575 Minería, 2366 Herboristería, 8613 Desuello; los saqué de `ForeverAuras/SpellNameData.lua` y de GatherMate2). Los peces, porque el botín es de pesca. Los bichos, por el botín de un `Creature-...` que no viene de un nodo, sin repetir el mismo cuerpo.
 - Las familias, por la clase y subclase del objeto en el juego y, para los materiales del clásico, por una lista de IDs, por si Forever guarda alguno en otro sitio.

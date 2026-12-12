@@ -203,7 +203,50 @@ function ns.CheckIdle()
 	if Now() - lastActivity >= minutes * 60 then ns.PauseSession("idle") end
 end
 
+-- Disenchanting (12 Dec 2026: "cuando loteas un objeto y lo desencantas, te suma el valor del item
+-- y el del disenchant"): what it gives takes the item's place. The item leaves the session and the
+-- day that counted it and its dust goes in instead, where the item was; disenchanting something they
+-- didn't count adds nothing to them. The item is the one the cast locks in your bags
+local function TakeOne(items, itemID)
+	local n = items and itemID and items[itemID]
+	if type(n) ~= "number" or n < 1 then return false end
+	items[itemID] = n > 1 and n - 1 or nil
+	return true
+end
+
+local disenchanted -- the disenchant just done: { at, day, session, where }, for the loot window it opens
+function ns.Disenchanted(itemID)
+	local swap = { at = Now() }
+	local day = ns.Day and ns.Day()
+	if day and TakeOne(day.items, itemID) then swap.day = day end
+	local s = Current()
+	if s and TakeOne(s.items, itemID) then
+		swap.session = s
+		if ns.Unattribute then swap.where = ns.Unattribute(s, itemID) end
+	end
+	disenchanted = swap
+	Changed()
+end
+
+-- What a disenchant gave, into what counted the item
+local function Swapped(swap, itemID, count, link)
+	if swap.day and ns.Day and swap.day == ns.Day() and ns.DayLoot then ns.DayLoot(itemID, count, link) end
+	local s = swap.session
+	if not s or s ~= Current() then return end
+	s.items[itemID] = (s.items[itemID] or 0) + count
+	if link then s.links[itemID] = link end
+	if not s.quality[itemID] then s.quality[itemID] = ns.ItemQuality(itemID, link) end
+	if ns.AttributeTo then ns.AttributeTo(s, swap.where, itemID, count) end
+	Changed()
+end
+
 function ns.AddLoot(itemID, count, link)
+	local from = ns.LootSource and ns.LootSource()
+	if from and from.swap then
+		if ns.WatchLooted then ns.WatchLooted(itemID, count, link) end
+		Swapped(from.swap, itemID, count, link)
+		return
+	end
 	if ns.DayLoot then ns.DayLoot(itemID, count, link) end -- the day counts it, session or not
 	if ns.WatchLooted then ns.WatchLooted(itemID, count, link) end -- an item you asked to be told of
 	if not Counting() then return end
@@ -351,6 +394,36 @@ local function GatherKind(spellID)
 	return gatherNames[ns.SpellName(spellID) or ""]
 end
 local lastGather, lastGatherKind = 0, nil -- the last gathering cast: the loot after it isn't a mob
+
+-- Disenchant, by name as well, and the item it's cast on: locked in the bags while it's cast
+local DISENCHANT = 13262
+local function IsDisenchant(spellID)
+	if not spellID or ns.IsSecret(spellID) then return false end
+	local name, want = ns.SpellName(spellID), ns.SpellName(DISENCHANT)
+	if type(name) ~= "string" or ns.IsSecret(name) or type(want) ~= "string" then return false end
+	return name == want
+end
+
+local function LockedAt(bag, slot)
+	local info = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(bag, slot)
+	if type(info) ~= "table" then return end
+	local locked, id = info.isLocked, info.itemID
+	if ns.IsSecret(locked) or ns.IsSecret(id) or not locked or type(id) ~= "number" then return end
+	return id
+end
+
+local function FindLocked()
+	for bag = 0, ns.LastBag() do
+		local n = C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag)
+		if type(n) == "number" and not ns.IsSecret(n) then
+			for slot = 1, n do
+				local id = LockedAt(bag, slot)
+				if id then return id end
+			end
+		end
+	end
+end
+local castOn -- the disenchant being cast: { at, itemID }
 local recentMobs = {} -- mobs looted lately, so opening one again doesn't count twice
 
 local function LootSourceGUID()
@@ -380,6 +453,11 @@ end
 
 local function LootOpened(isFromItem)
 	lootClosedAt = nil
+	if disenchanted and Now() - disenchanted.at < 3 then
+		lootFrom = { kind = "other", swap = disenchanted }
+		disenchanted = nil
+		return
+	end
 	if IsFishingLoot and IsFishingLoot() then
 		lootFrom = { kind = "fish" }
 		ns.AddGather("fish")
@@ -457,6 +535,9 @@ ns.Listen(events, "LOOT_OPENED")
 ns.Listen(events, "LOOT_CLOSED")
 ns.Listen(events, "PLAYER_XP_UPDATE")
 ns.ListenUnit(events, "UNIT_SPELLCAST_SUCCEEDED", "player")
+ns.ListenUnit(events, "UNIT_SPELLCAST_SENT", "player")
+ns.ListenUnit(events, "UNIT_SPELLCAST_START", "player")
+ns.Listen(events, "ITEM_LOCK_CHANGED")
 ns.Listen(events, "CHAT_MSG_COMBAT_HOSTILE_DEATH")
 ns.Listen(events, "CHAT_MSG_COMBAT_XP_GAIN")
 -- Forever's own kill event; the Classic clients don't have it
@@ -487,6 +568,20 @@ events:SetScript("OnEvent", function(_, event, ...)
 		if kind then
 			lastGather, lastGatherKind = Now(), kind
 			ns.AddGather(kind)
+		elseif IsDisenchant(spellID) then
+			local itemID = castOn and Now() - castOn.at < 10 and castOn.itemID or FindLocked()
+			castOn = nil
+			ns.Disenchanted(itemID)
+		end
+	elseif event == "UNIT_SPELLCAST_SENT" or event == "UNIT_SPELLCAST_START" then
+		local unit, spellID = ..., select(event == "UNIT_SPELLCAST_SENT" and 4 or 3, ...)
+		if unit ~= "player" or not IsDisenchant(spellID) then return end
+		if event == "UNIT_SPELLCAST_SENT" or not castOn then castOn = { at = Now() } end
+		castOn.itemID = castOn.itemID or FindLocked()
+	elseif event == "ITEM_LOCK_CHANGED" then
+		local bag, slot = ...
+		if castOn and not castOn.itemID and Now() - castOn.at < 10 and type(bag) == "number" and type(slot) == "number" then
+			castOn.itemID = LockedAt(bag, slot)
 		end
 	elseif event == "PLAYER_XP_UPDATE" then
 		local gained = ReadXP()

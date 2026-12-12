@@ -59,6 +59,39 @@ function ns.Attribute(s, itemID, count, copper)
 	end
 end
 
+-- One of an item that's gone (disenchanted) off the zone, the source and the mob it came from:
+-- where it was, for what takes its place. The zone you're in first, if it was looted here
+local function TakeOne(buckets, itemID, first)
+	if not buckets then return end
+	local key = first
+	if not (key and buckets[key] and (buckets[key].items[itemID] or 0) > 0) then
+		key = nil
+		for k, b in pairs(buckets) do
+			if type(b) == "table" and b.items and (b.items[itemID] or 0) > 0 then
+				key = k
+				break
+			end
+		end
+	end
+	if key == nil then return end
+	local items = buckets[key].items
+	items[itemID] = items[itemID] > 1 and items[itemID] - 1 or nil
+	return key
+end
+
+function ns.Unattribute(s, itemID)
+	return { zone = TakeOne(s.zones, itemID, Zone()), source = TakeOne(s.sources, itemID), npc = TakeOne(s.npcs, itemID) }
+end
+
+-- What took an item's place, where the item was (or here, from "other", if it wasn't anywhere)
+function ns.AttributeTo(s, where, itemID, count)
+	s.zones, s.sources, s.npcs = s.zones or {}, s.sources or {}, s.npcs or {}
+	where = where or {}
+	Put(Bucket(s.zones, where.zone or Zone()), itemID, count, 0)
+	Put(Bucket(s.sources, where.source or "other"), itemID, count, 0)
+	if where.npc then Put(Bucket(s.npcs, where.npc), itemID, count, 0) end
+end
+
 -- A mob looted: one more of its kind
 function ns.StatsMob(s, npc, name)
 	s.npcs = s.npcs or {}
