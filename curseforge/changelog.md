@@ -1,3 +1,7 @@
+# 1.5.4
+
+- **Fixed: health bars over the NPCs you walked up to.** To put its light on a vein or a herb, the glow asks the game for a nameplate on whatever your interact key would use, and the game gave one to vendors, quest givers and the bodies you can loot or skin too, with their health bar. Now only objects get it. In a fight nothing lights up: the bodies around you would get a bar too, and the game doesn't let that setting change until the fight ends.
+
 # 1.5.3
 
 - **The tracking reminder is back in your class addon's row.** With the ...God addon of your class on (MageGod on a mage, HunterGod on a hunter...), that addon shows the Find Herbs / Find Minerals reminder in its own row, as before 1.5.0, and FarmGod shows nothing. FarmGod's own button only shows when no addon of your class is on.

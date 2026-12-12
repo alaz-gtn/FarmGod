@@ -188,7 +188,8 @@ Constants = { CharacterNameSeparatorConsts = { CHARACTERNAME_SURNAME_SEPARATOR =
 G.plates = {}
 C_NamePlate = { GetNamePlates = function() return G.plates end,
   GetNamePlateForUnit = function(unit)
-    if unit == "softinteract" then return G.soft and G.softPlate or nil end
+    -- the game gives the interact target a nameplate only while SoftTargetNameplateInteract says so
+    if unit == "softinteract" then return G.soft and (G.cvars == nil or G.cvars.SoftTargetNameplateInteract ~= "0") and G.softPlate or nil end
     return G.unitPlates and G.unitPlates[unit]
   end }
 MENUS = {}
@@ -1959,6 +1960,22 @@ check(not glowf.shown, "herbs off: herbs not lit")
 gdb.herb = True
 soft("Copper Vein", None, guid="Creature-0-1-2-3-99-7", object=False)
 check(not glowf.shown, "a creature or a body: not lit")
+check(S.cvars.SoftTargetNameplateInteract == "0", "nor given a nameplate: no health bar over the vendor or the body you'd loot")
+S.soft = None
+S.units["softinteract"] = None
+G.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+check(S.cvars.SoftTargetNameplateInteract == "0" and ns.GlowStatus() == L.GLOW_WAITING, "it goes: the nameplate stays off")
+soft("Copper Vein", "Mine")
+check(S.cvars.SoftTargetNameplateInteract == "1" and glowf.shown and ns.glowNow.kind == "ore", "a vein: on again, and lit")
+G.Fire("PLAYER_REGEN_DISABLED")  # the fight's lockdown starts after it
+S.combat = True
+check(S.cvars.SoftTargetNameplateInteract == "0", "a fight starts: off, as the bodies about you are loot soon")
+soft("Peacebloom", "GatherHerbs", guid="GameObject-0-1-2-3-1617-10")
+check(S.cvars.SoftTargetNameplateInteract == "0" and not glowf.shown and ns.GlowStatus() == L.GLOW_FIGHT,
+      "it can't change in the fight: nothing lit, and the tab says why")
+S.combat = False
+G.Fire("PLAYER_REGEN_ENABLED")
+check(S.cvars.SoftTargetNameplateInteract == "1" and glowf.shown and ns.glowNow.kind == "herb", "the fight over: the herb lit")
 soft("Copper Vein", "Mine")
 plate = S.softPlate
 S.softPlate = None
@@ -2038,6 +2055,11 @@ check(db.glowSaved.SoftTargetInteractRange == "12", "a game that closed without 
 out = slash(word("glow", "brillo"))
 check(not gdb.enabled and out == [L.PREFIX + L.GLOW_OFF] and S.cvars.SoftTargetInteractRange == "12" and S.cvars.SoftTargetInteract == "1"
       and db.glowSaved is None and not glowf.shown, "off: your settings back, nothing lit")
+S.cvars.SoftTargetNameplateInteract = "1"  # yours
+soft("Innkeeper Farley", None, guid="Creature-0-1-2-3-295-12", object=False)
+G.Fire("PLAYER_REGEN_DISABLED")
+check(S.cvars.SoftTargetNameplateInteract == "1", "off, it leaves your nameplates alone")
+S.cvars.SoftTargetNameplateInteract = "0"
 S.addons = lua.table_from({"Lueur": True})
 before = cvars()
 out = slash(word("glow", "brillo"))

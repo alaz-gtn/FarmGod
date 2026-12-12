@@ -327,6 +327,7 @@ local L = {
 	GLOW_NO_PLATE = "%s is near, but the game gives it no nameplate to put the light on.",
 	GLOW_STATE_OFF = "Off.",
 	GLOW_COMBAT = "It will change the game's settings when the fight ends.",
+	GLOW_FIGHT = "In a fight nothing lights up: the bodies around you would get a health bar too.",
 	GLOW_LUEUR = "Lueur is on and already lights things up, so FarmGod leaves it to Lueur.",
 	GLOW_ON = "what you near lights up.",
 	GLOW_OFF = "nothing lights up any more; the game has its settings back.",
@@ -790,6 +791,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.GLOW_NO_PLATE = "Tienes cerca %s, pero el juego no le da placa de nombre donde poner la luz."
 	L.GLOW_STATE_OFF = "Apagado."
 	L.GLOW_COMBAT = "Cambiará los ajustes del juego al acabar el combate."
+	L.GLOW_FIGHT = "En combate no brilla nada: los cuerpos de alrededor también sacarían barra de vida."
 	L.GLOW_LUEUR = "Lueur está activo y ya ilumina las cosas, así que FarmGod se lo deja a él."
 	L.GLOW_ON = "lo que tienes cerca brilla."
 	L.GLOW_OFF = "ya no brilla nada; el juego tiene otra vez sus ajustes."

@@ -33,6 +33,7 @@ local NODES = { ore = true, herb = true, chest = true }
 
 local applied = false -- FarmGod's values are on the game's settings
 local pending -- what waits for the end of the fight: "apply" or "restore"
+local fight = false -- a fight began with FarmGod's values on: no nameplates till it ends
 local lastGUID
 ns.glowNow = nil -- what is lit: { name, kind, unable }
 
@@ -44,6 +45,17 @@ end
 local function SetValue(name, value)
 	if GetValue(name) == nil then return end -- this client hasn't it
 	pcall(C_CVar and C_CVar.SetCVar or SetCVar, name, tostring(value))
+end
+
+-- Only objects keep that nameplate. The game gives it to whatever the interact key would use, so
+-- the vendor, the quest giver or the body you can loot or skin got one too, with its health bar
+-- (12 Dec 2026: "activa las barras de vida de los npc cuando te acercas"). With a creature or a
+-- body there it goes off, and stays off till an object is there again. The game doesn't let these
+-- settings change in a fight, so it goes off as one starts: the bodies about you are loot soon
+local function ObjectPlates(on)
+	if not applied or InCombatLockdown() or (on and fight) then return end
+	local v = on and "1" or "0"
+	if GetValue("SoftTargetNameplateInteract") ~= v then SetValue("SoftTargetNameplateInteract", v) end
 end
 
 function ns.LueurLoaded()
@@ -252,6 +264,12 @@ function ns.GlowEvaluate()
 	if not (db.enabled and applied) then return Hide() end
 	-- The game can put objects' icons back off after a loading screen, and with them their nameplates
 	if not InCombatLockdown() and GetValue("SoftTargetIconGameObject") == "0" then SetValue("SoftTargetIconGameObject", 1) end
+	local object = Ask(UnitIsGameObject, UNIT)
+	if object == true then
+		ObjectPlates(true)
+	elseif object == false and Ask(UnitExists, UNIT) == true then
+		ObjectPlates(false) -- a creature or a body: no nameplate, so no health bar
+	end
 	local there, unit, plate = Target()
 	if not there then return Hide() end
 	if not plate then
@@ -301,7 +319,7 @@ end
 local function Apply()
 	if ns.LueurLoaded() then return end
 	if InCombatLockdown() then pending = "apply" return end
-	pending = nil
+	pending, fight = nil, false
 	if not ns.db.glowSaved then
 		local saved = {}
 		for _, name in ipairs(CVARS) do saved[name] = GetValue(name) or false end
@@ -315,7 +333,7 @@ end
 -- Give the game your values back
 local function Restore()
 	if InCombatLockdown() then pending = "restore" return end
-	pending = nil
+	pending, fight = nil, false
 	local saved = ns.db.glowSaved
 	if saved then
 		for name, v in pairs(saved) do
@@ -363,6 +381,7 @@ function ns.GlowStatus()
 		if now.rich then what = what .. ", " .. format(L.GLOW_WORTH, ns.Money(now.rich, true)) end
 		return format(L.GLOW_NOW, now.name or "?", what)
 	end
+	if fight and InCombatLockdown() then return L.GLOW_FIGHT end
 	if ns.glowSeen then return format(L.GLOW_NO_PLATE, ns.glowSeen.name or "?") end
 	return L.GLOW_WAITING
 end
@@ -378,7 +397,7 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 end)
 
 local events = CreateFrame("Frame")
-ns.Listen(events, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
+ns.Listen(events, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
 	"PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
 events:SetScript("OnEvent", function(_, event, unit)
 	local db = ns.db.glow
@@ -388,8 +407,15 @@ events:SetScript("OnEvent", function(_, event, unit)
 	if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
 		-- Again after each loading screen: the game can put an object's icon back off
 		if db.enabled then Apply() elseif ns.db.glowSaved then Restore() end -- (a crash left ours on)
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		-- The settings can still change now: the fight's lockdown starts after this event
+		fight = applied
+		ObjectPlates(false)
+		ns.GlowEvaluate()
 	elseif event == "PLAYER_REGEN_ENABLED" then
+		fight = false
 		if pending == "apply" then Apply() elseif pending == "restore" then Restore() end
+		ns.GlowEvaluate()
 	elseif event == "PLAYER_LOGOUT" then
 		-- Yours go back before the game saves its settings: turning FarmGod off leaves nothing behind
 		if applied and not InCombatLockdown() then Restore() end
