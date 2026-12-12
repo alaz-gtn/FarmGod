@@ -2587,6 +2587,70 @@ check(ns.MenuBagActive() and G.Same(bag.parent, holder), "it was left on: loggin
 ns.SetMenuBag(False, True)
 check(not ns.MenuBagActive() and G.Same(bag.parent, bags_bar), "and off from the options, without a word")
 
+# ---------------------------------------------------------------- 1.5.5: your characters' gold on your bags' gold
+check(db.bags.goldTip and dict(db.gold.items()) == {}, "on by default; nobody's gold noted while the game doesn't say who you are")
+G.GetRealmName = lua.eval('function() return "Forever" end')
+db.gold["Goten Blue-Forever"] = lua.table_from({"name": "Goten Blue", "realm": "Forever", "class": "WARRIOR", "money": 50000, "seen": 1})
+db.gold["Goten Old-Elsewhere"] = lua.table_from({"name": "Goten Old", "realm": "Elsewhere", "money": 100, "seen": 1})
+before_player, before_money = S.units["player"], S.money
+S.units["player"] = lua.eval('{ "Goten Forever", nil, "MAGE" }')
+S.money = 1234567
+G.Fire("PLAYER_MONEY")
+me = db.gold["Goten Forever-Forever"]
+check(me.money == 1234567 and me.name == "Goten Forever" and me["class"] == "MAGE" and me.realm == "Forever",
+      "this character's gold noted when it changes, with its class and realm")
+bagmoney = G.CreateFrame("Frame", "ContainerFrame1MoneyFrame")
+for key in ("GoldButton", "SilverButton", "CopperButton"):
+    bagmoney[key] = G.CreateFrame("Button", None, bagmoney)
+combined = G.CreateFrame("Frame", "ContainerFrameCombinedBags")
+combined.MoneyFrame = G.CreateFrame("Frame", None, combined)
+combined.MoneyFrame.GoldButton = G.CreateFrame("Button", None, combined.MoneyFrame)
+G.ContainerFrame1MoneyFrame, G.ContainerFrameCombinedBags = bagmoney, combined
+ns.HookBagGold()
+ns.HookBagGold()  # twice: hooked once
+want = [L.GOLD_TITLE, "Goten Forever | " + M(1234567), "|cffc69b6dGoten Blue|r | " + M(50000),
+        "Goten Old |cff808080(Elsewhere)|r | " + M(100), " ", L.GOLD_TOTAL + " | " + M(1284667)]
+for key in ("GoldButton", "SilverButton", "CopperButton"):
+    coin = bagmoney[key]
+    coin.scripts.OnEnter(coin)
+    check(list(G.TOOLTIP.values()) == want, f"the mouse on the backpack's {key}: each character, the most first, and the total: {list(G.TOOLTIP.values())}")
+    coin.scripts.OnLeave(coin)
+coin = combined.MoneyFrame.GoldButton
+coin.scripts.OnEnter(coin)
+check(list(G.TOOLTIP.values()) == want, "and on the combined bags' gold")
+S.money = 2000000
+coin.scripts.OnEnter(coin)
+check(list(G.TOOLTIP.values())[1] == "Goten Forever | " + M(2000000) and list(G.TOOLTIP.values())[-1] == L.GOLD_TOTAL + " | " + M(2050100),
+      "yours as it is now")
+G.TOOLTIP = lua.table_from(["untouched"])
+ns.ToggleOptions("errands")
+econtrols = {c.setting: c for c in page["errands"].controls.values()}
+gtip = econtrols[L.OPT_GOLD_TIP]
+gtip.checked = False
+gtip.scripts.OnClick(gtip)
+coin.scripts.OnEnter(coin)
+check(not db.bags.goldTip and list(G.TOOLTIP.values()) == ["untouched"], "turned off in the Bags tab: no tooltip")
+gtip.checked = True
+gtip.scripts.OnClick(gtip)
+win.Hide(win)
+out = slash(word("gold", "oro"))
+check(out == [L.PREFIX + L.GOLD_TITLE, "  Goten Forever: " + M(2000000), "  |cffc69b6dGoten Blue|r: " + M(50000),
+              "  Goten Old |cff808080(Elsewhere)|r: " + M(100), "  " + L.GOLD_TOTAL + ": " + M(2050100)], f"/farmgod gold: {out}")
+out = slash(word("gold forget goten old", "oro olvidar goten old"))
+check(out == [L.PREFIX + G.string.format(L.GOLD_FORGOTTEN, "Goten Old")] and db.gold["Goten Old-Elsewhere"] is None,
+      "one you deleted can be forgotten")
+out = slash(word("gold forget Goten Forever", "oro olvidar Goten Forever"))
+check(out == [L.PREFIX + L.GOLD_SELF] and db.gold["Goten Forever-Forever"] is not None, "but not yourself")
+out = slash(word("gold forget Nobody", "oro olvidar Nobody"))
+check(out == [L.PREFIX + G.string.format(L.GOLD_NOT_FOUND, "Nobody")], "nor one it doesn't know")
+S.units["player"] = None
+S.money = 5
+G.Fire("PLAYER_MONEY")
+check(db.gold["Goten Forever-Forever"].money == 2000000, "the game doesn't say who you are: nothing noted")
+check(any(word("/farmgod gold ", "/farmgod oro ") in line for line in L.HELP.values()), "/farmgod help tells of it")
+S.units["player"], S.money = before_player, before_money
+G.GetRealmName = None
+
 # ---------------------------------------------------------------- Saved by the first reputation version
 old_char = lua.eval('''{ current = { rep = { [47] = 3100 }, repNames = { [47] = "Ironforge" }, items = { [2770] = 3 } },
   day = { rep = { [69] = 4000 } }, history = { { rep = { [87] = -6500 } } }, days = {} }''')

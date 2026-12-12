@@ -1,3 +1,8 @@
+# 1.6.0
+
+- **Your characters' gold on your bags' gold**: put the mouse on the gold of your backpack (or of the combined bags) and a tooltip shows each of your characters' gold, the most first, and the total. Each character's gold is noted when you log in with it, so one shows once you've played it with this version. You can turn it off in the Bags & alerts tab.
+- `/farmgod gold` (`/farmgod oro` in Spanish) says it in the chat, and `/farmgod gold forget Name` takes off a character you deleted.
+
 # 1.5.4
 
 - **Fixed: health bars over the NPCs you walked up to.** To put its light on a vein or a herb, the glow asks the game for a nameplate on whatever your interact key would use, and the game gave one to vendors, quest givers and the bodies you can loot or skin too, with their health bar. Now only objects get it. In a fight nothing lights up: the bodies around you would get a bar too, and the game doesn't let that setting change until the fight ends.

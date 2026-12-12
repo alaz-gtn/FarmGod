@@ -53,6 +53,7 @@ local defaults = {
 		warn = 4, -- said when this many slots or fewer are left (0: never)
 		sound = false,
 		menu = true, -- the backpack alone at the end of the game's menu bar, the other bags over it (MenuBag.lua)
+		goldTip = true, -- the mouse on your bags' gold shows your characters' gold (Gold.lua)
 	},
 	day = {
 		gapHours = 3, -- a playing day ends after this long logged out
@@ -104,6 +105,8 @@ local defaults = {
 	},
 	-- Items you want to be told of when they drop: by item, its link (or true)
 	watch = {},
+	-- Your characters' gold, by "Name-Realm": { name, realm, class, money, seen } (Gold.lua)
+	gold = {},
 	watchAlerts = { enabled = true, center = true, sound = true },
 	minimapButton = { hide = false, angle = 220 },
 	positions = {},

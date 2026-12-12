@@ -390,6 +390,13 @@ local L = {
 	BAGS_HINT = "When they'll be full is counted at the pace you're filling them this session, once two slots have gone. Bags for one thing only (soul shards, herbs...) don't count.",
 	-- One bag in the game's menu bar (MenuBag.lua)
 	OPT_MENU_BAG = "Just one bag, at the end of the game's menu bar",
+	OPT_GOLD_TIP = "Your characters' gold with the mouse on your bags' gold",
+	GOLD_HINT = "Each character's gold is noted when you log in with it, so a character shows once you've played it with FarmGod. /farmgod gold lists them in the chat, and /farmgod gold forget Name takes off one you deleted.",
+	GOLD_TITLE = "Your characters' gold",
+	GOLD_TOTAL = "Total",
+	GOLD_FORGOTTEN = "%s forgotten: their gold no longer counts.",
+	GOLD_NOT_FOUND = "No character called %s.",
+	GOLD_SELF = "That's you: your gold is noted as you play.",
 	MENUBAG_STATE_ON = "On: your backpack is at the end of the menu bar.",
 	MENUBAG_STATE_OFF = "Off: the game's bag bar.",
 	MENUBAG_STATE_WAIT = "It changes when the fight is over.",
@@ -480,6 +487,7 @@ local L = {
 		"  /farmgod sell  - sell your grey items to the merchant you have open",
 		"  /farmgod bag  - your bags as one, in the game's menu bar, or the bag bar back",
 		"  /farmgod bank  - send what you gather to your bank character (at a mailbox)",
+		"  /farmgod gold  - your characters' gold (forget Name takes one off)",
 		"  /farmgod history  - the last sessions",
 		"  /farmgod prices  - read the prices again",
 		"  /farmgod show  - show or hide the window",
@@ -850,6 +858,13 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_BAGS_SOUND = "Con un sonido"
 	L.BAGS_HINT = "Cuándo se llenan se calcula al ritmo al que las llenas en esta sesión, en cuanto se han ido dos huecos. Las bolsas de una sola cosa (fragmentos de alma, hierbas...) no cuentan."
 	L.OPT_MENU_BAG = "Una sola bolsa, al final de la barra de menús del juego"
+	L.OPT_GOLD_TIP = "El oro de tus personajes al pasar el ratón por el oro de las bolsas"
+	L.GOLD_HINT = "El oro de cada personaje se apunta al entrar con él, así que un personaje sale en cuanto has jugado con él con FarmGod. /farmgod oro los pone en el chat, y /farmgod oro olvidar Nombre quita uno que hayas borrado."
+	L.GOLD_TITLE = "Oro de tus personajes"
+	L.GOLD_TOTAL = "Total"
+	L.GOLD_FORGOTTEN = "%s olvidado: su oro ya no cuenta."
+	L.GOLD_NOT_FOUND = "No hay ningún personaje llamado %s."
+	L.GOLD_SELF = "Ese eres tú: tu oro se apunta mientras juegas."
 	L.MENUBAG_STATE_ON = "Encendido: la mochila está al final de la barra de menús."
 	L.MENUBAG_STATE_OFF = "Apagado: la barra de bolsas del juego."
 	L.MENUBAG_STATE_WAIT = "Cambia cuando acabe la pelea."
@@ -936,6 +951,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /farmgod vender  - vender tus objetos grises al vendedor que tienes abierto",
 		"  /farmgod bolsa  - tus bolsas en una, en la barra de menús del juego, o la barra de bolsas otra vez",
 		"  /farmgod banco  - enviar lo que recoges a tu banquero (en un buzón)",
+		"  /farmgod oro  - el oro de tus personajes (olvidar Nombre quita uno)",
 		"  /farmgod historial  - las últimas sesiones",
 		"  /farmgod precios  - volver a leer los precios",
 		"  /farmgod mostrar  - mostrar u ocultar la ventana",

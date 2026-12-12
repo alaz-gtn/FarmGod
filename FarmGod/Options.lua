@@ -1497,6 +1497,8 @@ local function Build()
 	y = Check(page, y, L.OPT_MENU_BAG, function() return bagsDb.menu end, function(v) ns.SetMenuBag(v, true) end)
 	y = Status(page, y, ns.MenuBagStatus)
 	y = Hint(page, y, L.MENUBAG_HINT)
+	y = Check(page, y, L.OPT_GOLD_TIP, function() return bagsDb.goldTip end, function(v) bagsDb.goldTip = v end)
+	y = Hint(page, y, L.GOLD_HINT)
 	y = Section(page, y, L.SEC_VENDOR)
 	y = Check(page, y, L.OPT_VENDOR_BUTTON, function() return vendorDb.button end,
 		function(v) vendorDb.button = v if ns.UpdateVendorButton then ns.UpdateVendorButton() end end)

@@ -18,7 +18,7 @@
 - 🌿 **Herbs and minerals at once**: Find Herbs and Find Minerals by turns, and a **gathering HUD** with the minimap big and see-through
 - ✨ **What's near you lights up**: veins, herbs, chests and quest objects glow softly as you get close, in the colour of your chance of a skill-up, and brighter when they're valuable
 - 📊 **Where the gold comes from**: gold per hour by zone, by source and by mob
-- 🎒 **Bags, merchants and mail**: when your bags will be full, your greys sold with a click, materials sent to your bank character
+- 🎒 **Bags, merchants and mail**: when your bags will be full, all your characters' gold on your bags' gold, your greys sold with a click, materials sent to your bank character
 - 🔔 **Alerts** for the items you want, and your session shared in the chat
 - 🕒 **Gold per hour**, and a summary of your whole playing day
 
@@ -106,6 +106,7 @@ Each session notes where its loot came from. The Earnings tab adds it up over yo
 
 - **Bags**: free slots at the foot of the window and when they'll be full at your pace; a warning when only a few are left, and when they're full.
 - **One bag in the menu bar**: your backpack at the end of the game's menu bar, instead of the whole bag bar; the other bags and the key ring come out over it when you need them. On by default; `/farmgod bag` gives you the bag bar back.
+- **All your characters' gold**: put the mouse on your bags' gold and you see each character's gold and the total. `/farmgod gold` says it in the chat.
 - **Your greys sold** with a button next to the merchant, or by themselves when you open one.
 - **To your bank character**: a button next to the mailbox sends it the families you choose, 12 items a letter.
 - **Item alerts**: the items you want to be told of when they drop, whatever they're worth: a sound and their name in the middle of the screen.
